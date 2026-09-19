@@ -15,3 +15,11 @@ uvicorn backend.main:app --reload
 5. Install pydantic-settings
 
 pip install pydantic-settings
+
+6. For modules in the database layer, install sqlalchemy, alembic, and pymysql
+
+pip install sqlalchemy alembic pymysql
+
+7. Activate alembic
+
+alembic init alembic
