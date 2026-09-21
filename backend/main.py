@@ -1,8 +1,20 @@
 from fastapi import FastAPI
-from backend.core.config import settings
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
+from backend import models  # noqa: F401 — ensures all models register with Base before first query
+from backend.routers import transactions
+
+app = FastAPI(title="iSave Backend")
 
 @app.get("/")
 def root():
-    return {"app_name": settings.app_name, "debug": settings.debug}
+    return {"Hello": "World"}
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(transactions.router)

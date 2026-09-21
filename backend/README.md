@@ -8,18 +8,26 @@ pip install fastapi
 
 pip install "uvicorn[standard]"
 
-4. To run uvicorn from repo root:
-
-uvicorn backend.main:app --reload
-
-5. Install pydantic-settings
+4. Install pydantic-settings
 
 pip install pydantic-settings
 
-6. For modules in the database layer, install sqlalchemy, alembic, and pymysql
+5. For modules in the database layer, install sqlalchemy, alembic, and pymysql
 
 pip install sqlalchemy alembic pymysql
 
-7. Activate alembic
+6. Activate alembic
 
 alembic init alembic
+
+#Uvicorn
+
+1. To run uvicorn from repo root:
+
+uvicorn backend.main:app --reload
+
+#Database
+
+1. To run database.py
+
+python -m backend.database
