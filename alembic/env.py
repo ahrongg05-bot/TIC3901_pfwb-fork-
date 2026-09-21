@@ -1,13 +1,30 @@
+import sys
 from logging.config import fileConfig
+from pathlib import Path
 
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from alembic import context
 
+# make `backend.*` importable when alembic is run from the repo root
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from backend.core.database import Base
+from backend.core.config import settings
+
+# import every model module so its table registers on Base.metadata before
+# autogenerate compares it against the live DB — adjust this path to wherever
+# transaction.py / user.py / category.py actually live
+from backend.models import transaction, user, category  # noqa: F401
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+
+# override the .ini value at runtime with the real DB URL from settings,
+# so nothing sensitive needs to live in alembic.ini
+config.set_main_option("sqlalchemy.url", settings.database_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -16,9 +33,7 @@ if config.config_file_name is not None:
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
