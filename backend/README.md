@@ -23,3 +23,9 @@ pip install sqlalchemy alembic pymysql
 7. Activate alembic
 
 alembic init alembic
+
+#Database
+
+1. To run database.py
+
+python -m backend.database
