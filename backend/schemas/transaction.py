@@ -5,6 +5,7 @@ from decimal import Decimal
 
 class TransactionOut(BaseModel):
     id: int
+    user_id: int
     category_id: int | None
     transaction_date: datetime
     description: str | None

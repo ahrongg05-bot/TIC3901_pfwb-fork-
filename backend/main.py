@@ -6,6 +6,10 @@ from backend.routers import transactions
 
 app = FastAPI(title="iSave Backend")
 
+@app.get("/")
+def root():
+    return {"Hello": "World"}
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
