@@ -5,7 +5,6 @@ from backend import models  # noqa: F401 — ensures all models register with Ba
 from backend.routers import api_router
 
 app = FastAPI(title="iSave Backend")
-app.include_router(api_router)
 
 @app.get("/")
 def root():
@@ -18,4 +17,4 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(transactions.router)
+app.include_router(api_router)
