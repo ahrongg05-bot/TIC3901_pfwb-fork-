@@ -10,3 +10,6 @@ class Category(Base):
     name = Column(String(100), nullable=False, unique=True)
 
     transactions = relationship("Transaction", back_populates="category")
+    recurring_transactions = relationship("RecurringTransaction", back_populates="category")
+    analysis_results = relationship("AnalysisResult", back_populates="category")
+    budgets = relationship("Budget", back_populates="category")
