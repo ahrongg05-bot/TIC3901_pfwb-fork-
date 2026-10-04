@@ -1,16 +1,92 @@
-# React + Vite
+## Tech Stack
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+- React
+- Vite
+- React Router
+- Tailwind CSS
+- Recharts
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Prerequisites
 
-## React Compiler
+Before running the frontend, make sure the following are installed:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Node.js
+- npm (included with Node.js)
 
-## Expanding the ESLint configuration
+You can check whether they are installed using:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+node --version
+npm --version
+```
+
+If Node.js is not installed, download and install it before continuing.
+
+---
+
+## Frontend Setup
+
+### 1. Navigate to the frontend folder
+
+From the project root:
+
+```bash
+cd frontend
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+This will install all required frontend dependencies listed in `package.json`.
+
+### 3. Start the development server
+
+```bash
+npm run dev
+```
+
+Vite will display the local development URL in the terminal, usually:
+
+```text
+http://localhost:5173
+```
+
+Open the URL in your browser to access the application.
+
+---
+
+## Current Pages
+
+The frontend currently contains the following pages:
+
+- Login
+- Sign Up
+- Dashboard
+- Transactions
+- Budget
+- Forecast
+- Scenarios
+
+---
+
+
+## Backend Integration
+
+The frontend is currently being integrated with the backend API.
+
+To run the backend, open a separate terminal from the **project root directory** and run:
+
+```bash
+uvicorn backend.main:app --reload
+```
+
+The backend runs locally at:
+
+```text
+http://127.0.0.1:8000
+```
