@@ -10,7 +10,7 @@ from sklearn.metrics import accuracy_score, classification_report
 
 # 1. Load dataset
 BASE_DIR = Path(__file__).resolve().parent.parent
-data = pd.read_csv(BASE_DIR / "data" / "transactions.csv")
+data = pd.read_csv(BASE_DIR / "data" / "forecast_transactions.csv")
 
 print("Dataset:")
 print(data)

@@ -1,238 +1,131 @@
-ML Component – Personal Financial Management Web Application
+# ML Component 
 
-Overview
+The ML component currently contains three functions:
 
-This folder contains the Machine Learning component for the Personal Financial Management Web Application.
+* Transaction categorisation
+* Financial spending forecasting
+* Anomaly detection
 
-The ML component will eventually support:
+`generate_forecast_data.py` is used to generate dummy transaction data for testing the forecasting and anomaly detection functions.
 
-Transaction categorisation
-Financial forecasting
-Anomaly detection
-Recurring payment detection
-Budget recommendations
+## Project Structure
 
-The current implementation focuses on transaction categorisation.
-
-Current Implementation
-
-The current prototype uses:
-
-Python
-pandas
-scikit-learn
-TF-IDF
-Logistic Regression
-
-The model takes a transaction description as input and predicts a financial category.
-
-Example:
-
-"McDonald's" → Food
-"Netflix" → Entertainment
-"SMRT" → Transport
-"IKEA" → Shopping
-Project Structure
+```text
 ml/
 ├── data/
-│   └── transactions.csv
+│   ├── transactions.csv
+│   └── forecast_transactions.csv
 ├── models/
 ├── src/
 │   ├── train_classifier.py
-│   └── predict.py
+│   ├── predict.py
+│   ├── generate_forecast_data.py
+│   ├── train_forecast.py
+│   └── detect_anomalies.py
 └── requirements.txt
-Folders
+```
 
-data/
-Contains the current development/training dataset.
+# Setup
 
-models/
-Will contain trained ML models.
+1. Ensure Python is installed.
 
-src/
-Contains Python source code for training and prediction.
+2. Create a virtual environment from the `ml` directory:
+`python -m venv .venv`
 
-Dataset
+3. Activate the virtual environment:
+`.venv\Scripts\Activate.ps1`
 
-The current transactions.csv is a small development dataset used to test the ML pipeline.
+4. Install required packages:
+`pip install pandas scikit-learn`
 
-It contains:
 
-Transaction description
-Transaction amount
-Transaction category
+# Transaction Categorisation
 
-Example:
+1. Run the classifier:
+`python src/train_classifier.py`
 
-description,amount,category
-McDonald's,8.50,Food
-Netflix,17.98,Entertainment
-SMRT,2.10,Transport
-Important
+2. The classifier uses:
+* TF-IDF
+* Logistic Regression
 
-The current dataset is only for development/testing. It is too small to represent the performance of the final ML system.
+3. The model predicts categories based on transaction descriptions, for example:
+`McDonald's → Food`
+`Netflix → Entertainment`
+`SMRT → Transport`
 
-A larger and more realistic dataset will be required for proper model training and evaluation.
+4. The current classifier uses a 70/30 train/test split.
 
-Setup
+5. Evaluation metrics include:
+* Accuracy
+* Precision
+* Recall
+* F1-score
 
-Make sure Python is installed.
+6. The current web application allows users to manually select a category. The ML classifier is currently a standalone prototype and can be integrated later for automatic category suggestions.
 
-Create a virtual environment from the ml directory:
 
-python -m venv .venv
+# Forecasting
 
-Activate it:
+1. Generate the development dataset:
+`python src/generate_forecast_data.py`
 
-.venv\Scripts\Activate.ps1
+2. This creates:
+`data/forecast_transactions.csv`
 
-Install the required packages:
+3. Run the forecasting model:
+`python src/train_forecast.py`
 
-pip install pandas scikit-learn
-Running the Classifier
+4. The forecasting process:
+* Filters expense transactions
+* Calculates total spending per month
+* Uses the first 9 months for training
+* Uses the last 3 months for testing
+* Trains a Linear Regression model
+* Calculates Mean Absolute Error (MAE)
+* Predicts spending for the next month
 
-From the ml directory:
+# Anomaly Detection
 
-python src/train_classifier.py
+1. Make sure `forecast_transactions.csv` has been generated.
 
-The script will:
+2. Run:
+`python src/detect_anomalies.py`
 
-Load the transaction dataset
-Separate descriptions and categories
-Split the data into training and testing sets
-Convert transaction descriptions using TF-IDF
-Train a Logistic Regression classifier
-Predict categories for the test data
-Calculate evaluation metrics
-Train/Test Split
+3. The model uses Isolation Forest to identify potentially unusual expense transactions.
 
-The current prototype uses:
+4. The current model uses:
+`contamination=0.05`
 
-test_size=0.3
+5. The script displays:
+* Transaction date
+* Description
+* Category
+* Amount
+* Total expense transactions
+* Number of potential anomalies
 
-This means approximately:
+The detected transactions are considered potentially unusual and are not confirmed fraudulent transactions.
 
-70% of the data is used for training
-30% of the data is used for testing
+# ML Data
 
-The test data is not used to train the model, allowing us to evaluate how well the model performs on unseen transactions.
+`transactions.csv`
+* Used for transaction categorisation.
+* Contains transaction description, amount and category.
 
-Current ML Pipeline
-Transaction Dataset
-        ↓
-Data Loading
-        ↓
-Train/Test Split
-        ↓
-TF-IDF Vectorisation
-        ↓
-Logistic Regression
-        ↓
-Prediction
-        ↓
-Model Evaluation
-Evaluation
+`forecast_transactions.csv`
+* Generated using `generate_forecast_data.py`.
+* Contains simulated transaction data from October 2025 to September 2026.
+* Used for forecasting and anomaly detection.
 
-The classifier currently reports:
+The current datasets are for development/testing only and are not representative of the final system.
 
-Accuracy
-Precision
-Recall
-F1-score
-
-These metrics are used to evaluate how well the model predicts transaction categories.
-
-Because the current dataset is very small, these metrics should not be considered representative of the final system.
-
-Future Integration
-
-The current prototype reads transaction data from a CSV file because the backend and database are still under development.
-
-In the final system, transaction data is expected to come from the backend/database.
-
-Expected workflow:
-
-React Frontend
-      ↓
-FastAPI Backend
-      ↓
-MySQL Database
-      ↓
-Transaction Data
-      ↓
-ML Model
-      ↓
-Predicted Category
-      ↓
-Database
-      ↓
-React Frontend
-
-The CSV dataset is therefore a temporary development/training resource and is not intended to be the final source of user transaction data.
-
-Future ML Development
-
-Planned ML development:
-
-1. Transaction Categorisation
-
-Automatically classify transactions into categories such as:
-
-Food
-Groceries
-Transport
-Entertainment
-Shopping
-Rent
-Income
-2. Anomaly Detection
-
-Identify transactions that significantly differ from a user's normal spending behaviour.
-
-Potential algorithm:
-
-Isolation Forest
-3. Financial Forecasting
-
-Predict future cash flow and account balance using historical transactions.
-
-Potential approaches include:
-
-Moving Average
-Regression models
-Random Forest / Gradient Boosting
-Time-series models
-4. Recurring Payment Detection
-
-Identify recurring transactions such as:
-
-Rent
-Netflix
-Spotify
-Insurance
-Subscriptions
-5. Budget Recommendations
-
-Combine predicted spending with user-defined financial goals and constraints to generate personalised budget suggestions.
-
-Current Status
-
-Completed
-
-Initial transaction dataset
-ML development environment
-Transaction classification prototype
-TF-IDF preprocessing
-Logistic Regression classifier
-Train/test split
-Initial model evaluation
-
-Next Steps
-
-Expand and improve the dataset
-Save trained model
-Create prediction script
-Test with new/unseen transactions
-Develop anomaly detection
-Develop financial forecasting
-Integrate ML with FastAPI backend
+# Future Development
+* Expand the training datasets
+* Save trained ML models
+* Improve transaction categorisation
+* Improve anomaly detection using more transaction features
+* Improve forecasting accuracy
+* Recurring payment detection
+* Budget recommendations
+* Integrate ML functions with the FastAPI backend
+* Connect ML outputs to the MySQL database and React frontend
