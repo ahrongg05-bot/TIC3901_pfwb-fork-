@@ -13,5 +13,21 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 
-    transactions = relationship("Transaction", back_populates="user", cascade="all, delete-orphan")
-    #analysis_results = relationship("AnalysisResult", back_populates="user", cascade="all, delete-orphan")
+    # Deleting a user deletes all their data. The FKs also have ON DELETE CASCADE,
+    # so passive_deletes lets MySQL do it instead of SQLAlchemy loading every row first.
+    transactions = relationship(
+        "Transaction", back_populates="user",
+        cascade="all, delete-orphan", passive_deletes=True,
+    )
+    recurring_transactions = relationship(
+        "RecurringTransaction", back_populates="user",
+        cascade="all, delete-orphan", passive_deletes=True,
+    )
+    analysis_results = relationship(
+        "AnalysisResult", back_populates="user",
+        cascade="all, delete-orphan", passive_deletes=True,
+    )
+    budgets = relationship(
+        "Budget", back_populates="user",
+        cascade="all, delete-orphan", passive_deletes=True,
+    )
