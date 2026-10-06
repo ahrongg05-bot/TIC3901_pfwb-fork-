@@ -8,6 +8,9 @@ function TransactionsPage() {
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
 
+  const [currentPage, setCurrentPage] = useState(1)
+  const transactionsPerPage = 10
+
   const [dateFilter, setDateFilter] = useState('this-month')
   const [selectedMonth, setSelectedMonth] = useState(
     new Date().getMonth()
@@ -274,6 +277,19 @@ function TransactionsPage() {
   return matchesSearch && matchesCategory && matchesDate
 })
 
+  // Pagination
+  const totalPages = Math.ceil(
+    filteredTransactions.length / transactionsPerPage
+  )
+  const startIndex =
+    (currentPage - 1) * transactionsPerPage
+
+  const endIndex =
+    startIndex + transactionsPerPage
+
+  const paginatedTransactions =
+    filteredTransactions.slice(startIndex, endIndex)
+
   return (
     <div className="transactions-page">
 
@@ -472,7 +488,7 @@ function TransactionsPage() {
 
             <tbody>
 
-              {filteredTransactions.map((transaction) => (
+              {paginatedTransactions.map((transaction) => (
 
                 <tr key={transaction.id}>
 
