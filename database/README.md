@@ -527,3 +527,261 @@ for category, probability in zip(
 <p align="center">
   <img src="image-5.png" alt="Tested result of current model" width="500">
 </p>
+
+
+# Scrum 4 — 29 Sep to 4 Oct
+
+
+## Database Data Preparation
+
+For Scrum 4, additional sample data was added to support the **Budget** and **Recurring Transaction** features.
+
+The data provides realistic records that can be used for:
+
+- Backend API development
+- Frontend testing
+- Budget tracking
+- Recurring transaction processing
+- Financial analysis
+- Future ML/analytics features
+
+---
+
+# 1. Budget Data
+
+Added **12 budget records across 3 months**:
+
+- September 2026
+- October 2026
+- November 2026
+
+Each month contains budget allocations for four different categories.
+
+### SQL
+
+```sql
+INSERT INTO budgets
+    (user_id, category_id, amount, start_date, end_date)
+VALUES
+    -- September 2026
+    (1, 1, 600.00, '2026-09-01', '2026-09-30'),
+    (1, 2, 250.00, '2026-09-01', '2026-09-30'),
+    (1, 3, 300.00, '2026-09-01', '2026-09-30'),
+    (1, 4, 200.00, '2026-09-01', '2026-09-30'),
+
+    -- October 2026
+    (1, 1, 650.00, '2026-10-01', '2026-10-31'),
+    (1, 2, 280.00, '2026-10-01', '2026-10-31'),
+    (1, 3, 350.00, '2026-10-01', '2026-10-31'),
+    (1, 4, 220.00, '2026-10-01', '2026-10-31'),
+
+    -- November 2026
+    (1, 1, 620.00, '2026-11-01', '2026-11-30'),
+    (1, 2, 260.00, '2026-11-01', '2026-11-30'),
+    (1, 3, 320.00, '2026-11-01', '2026-11-30'),
+    (1, 4, 250.00, '2026-11-01', '2026-11-30');
+```
+
+### Budget Summary
+
+| Month | Number of Records | Total Budget |
+|---|---:|---:|
+| September 2026 | 4 | $1,350.00 |
+| October 2026 | 4 | $1,500.00 |
+| November 2026 | 4 | $1,450.00 |
+| **Total** | **12** | **$4,300.00** |
+
+---
+
+# 2. Recurring Transaction Data
+
+Added **10 recurring transaction records** to represent common recurring income and expenses.
+
+The sample data includes:
+
+- Monthly income
+- Freelance income
+- Weekly expenses
+- Monthly subscriptions
+- Transport expenses
+- Annual subscriptions
+- Inactive recurring transactions
+
+### SQL
+
+```sql
+INSERT INTO recurring_transactions
+    (
+        user_id,
+        category_id,
+        description,
+        amount,
+        transaction_type,
+        frequency,
+        next_date,
+        active
+    )
+VALUES
+    (1, 1, 'Monthly Salary', 3500.00, 'income', 'monthly', '2026-10-01', 1),
+    (1, 2, 'Weekly Groceries', 80.00, 'expense', 'weekly', '2026-10-03', 1),
+    (1, 3, 'Transport Pass', 128.00, 'expense', 'monthly', '2026-10-01', 1),
+    (1, 4, 'Streaming Subscription', 19.90, 'expense', 'monthly', '2026-10-05', 1),
+    (1, 4, 'Music Subscription', 12.90, 'expense', 'monthly', '2026-10-08', 1),
+    (1, 2, 'Grocery Delivery', 60.00, 'expense', 'weekly', '2026-10-04', 1),
+    (1, 3, 'Parking', 80.00, 'expense', 'monthly', '2026-10-01', 1),
+    (1, 1, 'Freelance Income', 500.00, 'income', 'monthly', '2026-10-20', 1),
+    (1, 4, 'Annual Subscription', 120.00, 'expense', 'yearly', '2027-01-15', 1),
+    (1, 4, 'Old Subscription', 15.90, 'expense', 'monthly', NULL, 0);
+```
+
+### Recurring Transaction Summary
+
+| Type | Examples |
+|---|---|
+| Monthly Income | Monthly Salary, Freelance Income |
+| Weekly Expense | Weekly Groceries, Grocery Delivery |
+| Monthly Expense | Transport Pass, Streaming, Music, Parking |
+| Yearly Expense | Annual Subscription |
+| Inactive | Old Subscription |
+
+---
+
+# 3. Data Coverage
+
+The added data allows the system to test several scenarios:
+
+| Scenario | Covered |
+|---|:---:|
+| Multiple monthly budgets | ✅ |
+| Different budget categories | ✅ |
+| Budget changes between months | ✅ |
+| Recurring income | ✅ |
+| Recurring expenses | ✅ |
+| Weekly recurrence | ✅ |
+| Monthly recurrence | ✅ |
+| Yearly recurrence | ✅ |
+| Active recurring transactions | ✅ |
+| Inactive recurring transactions | ✅ |
+| `NULL` next transaction date | ✅ |
+
+---
+
+## Scrum 4 Outcome
+
+The database now contains additional sample data for the **Budget** and **Recurring Transaction** modules. These records can be used by the backend and frontend teams to develop and test budget tracking, recurring transaction handling, and future financial analysis features.
+
+
+
+
+
+
+## SCRUM 5
+
+# backend/schemas/transaction.py
+from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
+from decimal import Decimal
+
+class TransactionOut(BaseModel):
+    id: int
+    user_id: int
+    category_id: int | None
+    transaction_date: datetime
+    description: str | None
+    amount: Decimal 
+    transaction_type: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True  # lets Pydantic read SQLAlchemy attributes directly
+
+![amount faulty value](image.png)
+CHANGED 
+
+# backend/schemas/transaction.py
+from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
+from decimal import Decimal
+
+
+class TransactionOut(BaseModel):
+    id: int = Field(..., examples=[1])
+    user_id: int = Field(..., examples=[1])
+    category_id: int | None = Field(None, examples=[3])
+    transaction_date: datetime
+    description: str | None = Field(None, examples=["Grab ride to office"])
+    amount: Decimal = Field(..., examples=["125.50"])
+    transaction_type: str = Field(..., examples=["expense"])
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+![test](image-1.png)
+
+changed:
+backend - model - transaction.py
+backend/schemas/transaction.py
+
+
+
+=================================================================================
+
+How it would connect to Add Transaction:
+
+Save the model by adding this at the end of train_classifier.py:
+
+
+import joblib
+joblib.dump(model, BASE_DIR / "models" / "category_classifier.joblib")
+Running the script then produces ml/models/category_classifier.joblib. That file is the stored model.
+
+Load it in the backend in a new file, for example backend/services/categoriser.py. It loads the .joblib file once and has a predict(description) function. That function calls model.predict_proba(...) and returns the predicted category name and its confidence. The scikit-learn version must match the one used for training.
+
+Add a POST /transactions/ route in backend/routers/transactions.py. When a new transaction comes in, it should:
+
+call predict(description)
+turn the category name (such as "Food") into a category_id from the categories table
+set category_source = "AI" and category_confidence = <probability>
+Your Transaction model already has category_source and category_confidence columns for this (backend/models/transaction.py). If the confidence is low, you can leave category_id empty, which is what the generator script assumes when the AI is unsure.
+
+Wire up the frontend button in TransactionsPage.jsx:100. Clicking it should open a form (date, description, amount, type) that sends a POST request to /transactions/, then reloads the list.
+
+The flow is: user types "Grab" → POST request → the backend model predicts Transport with 0.87 confidence → the row is saved with category_source='AI'.
+
+=================================================================================
+Where the data falls short:
+
+The ML training data is the real gap. ml/data/transactions.csv has only about 22 rows, and with the 70/30 split the model trains on roughly 15 of them. Its labels don't match the DB categories table: it uses "Groceries", "Rent" and "Income", which the DB doesn't have, and it has no Bills, Education or Salary. The 1000 rows in sample_transactions_1000.sql would be much better training data.
+Income is too simple. User 1 has only 10 income rows, all "Monthly Salary $3,500", with no bonuses, side income or refunds. That gives forecasting and the income model very little to learn from.
+Some AI-categorised rows have no category. 88 of the 804 category_source = 'AI' rows have category_id NULL. The generator did this on purpose to simulate "AI unsure", but those rows show up uncategorised in the UI.
+Users 3–5 have no data at all, and user 2 has very little. Any login or per-user testing with them will show empty pages.
+analysis_results is empty. Nothing writes to it yet.
+Two older files are out of date (useful to know, not missing data):
+
+database/schema.sql is an old SQLite version with no budgets, recurring_transactions or ML columns. mysql_schema.sql is the current schema.
+database/sample_transactions.csv (500 rows, Jan–Aug, no Education or Salary) and generate_sample_data.py are older generated data, separate from the 1000-row SQL.
+
+
+=================================================================================
+
+id	Category	Type	Examples
+1	Salary	Income	Monthly Salary, Payroll, Company Salary
+2	Food	Expense	Lunch, Dinner, Hawker Centre, McDonald's, Bubble Tea, GrabFood
+3	Transport	Expense	MRT, Bus, Grab, Taxi, EZ-Link Top Up, Petrol, Parking
+4	Shopping	Expense	Clothes, Shoes, Uniqlo, Shopee, Lazada, Electronics
+5	Bills	Expense	Electricity, Water, SP Group, Phone Bill, Internet Bill
+6	Entertainment	Expense	Movie, Golden Village, Karaoke, Concert, Bowling, Steam
+7	Education	Expense	Course Fee, Textbook, Stationery, Printing, Udemy
+8	Travel	Expense	Flight, Scoot, Hotel, Agoda, Airbnb
+9	Subscription	Expense	Netflix, Spotify, Disney+, iCloud, YouTube Premium
+10	Housing	Expense	Monthly Rent, HDB Rent, Room Rental, Mortgage
+11	Other Income	Income	Freelance, Tuition Income, Refund, Cashback, Ang Bao Received
+12	Bonus	Income	Year-end Bonus, Performance Bonus, 13th Month
+13	Groceries	Expense	NTUC FairPrice, Sheng Siong, Cold Storage, Giant
+14	Medical	Expense	Clinic, Polyclinic, Dental, Pharmacy, Medicine
+15	Personal Care	Expense	Haircut, Barber, Salon, Skincare, Watsons
+16	Insurance	Expense	AIA, Prudential, Great Eastern, Travel Insurance
+17	Family	Expense	Parents Allowance, Childcare, Baby Supplies
+18	Pets	Expense	Pet Food, Vet, Pet Grooming
+19	Miscellaneous	Expense	Bank Fee, Late Fee, Fine, Donation, Gift
+20	Fitness	Expense	Gym Membership, ActiveSG, Yoga Class, Sports Gear
