@@ -2,14 +2,39 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './TransactionsPage.css'
 
+const formatDateForAPI = (date) => {
+  const year = date.getFullYear()
+
+  const month = String(
+    date.getMonth() + 1
+  ).padStart(2, '0')
+
+  const day = String(
+    date.getDate()
+  ).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
 function TransactionsPage() {
   const [transactions, setTransactions] = useState([])
   const [categories, setCategories] = useState([])
+
+  const [summary, setSummary] = useState({
+    income: 0,
+    expenses: 0,
+    net: 0,
+  })
+
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const [searchResults, setSearchResults] = useState([])
+  const [allFilteredTransactions, setAllFilteredTransactions] = useState([])
+  const [refreshTransactions, setRefreshTransactions] = useState(0)
 
   const [currentPage, setCurrentPage] = useState(1)
   const transactionsPerPage = 10
+  const [totalTransactions, setTotalTransactions] = useState(0)
 
   const [dateFilter, setDateFilter] = useState('this-month')
   const [selectedMonth, setSelectedMonth] = useState(
@@ -31,34 +56,360 @@ function TransactionsPage() {
     amount: '',
   })
 
-  // Fetch transactions from backend
+  // Fetch transactions with server-side pagination and filters
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/transactions/')
-      .then((response) => response.json())
-      .then((data) => {
-        const sortedTransactions = [...data].sort(
-          (a, b) =>
-            new Date(b.transaction_date) -
-            new Date(a.transaction_date)
+    const skip = (currentPage - 1) * transactionsPerPage
+
+    const params = new URLSearchParams()
+
+    params.append('skip', skip)
+    params.append('limit', transactionsPerPage)
+
+
+    // Category filter
+    if (categoryFilter !== 'all') {
+      params.append('category_id', categoryFilter)
+    }
+
+
+    // Date filter
+    const today = new Date()
+
+    const currentYear = today.getFullYear()
+    const currentMonth = today.getMonth()
+
+
+    // This Month
+    if (dateFilter === 'this-month') {
+      const startDate = new Date(
+        currentYear,
+        currentMonth,
+        1
+      )
+
+      const endDate = new Date(
+        currentYear,
+        currentMonth + 1,
+        0
+      )
+
+      params.append(
+        'start_date',
+        formatDateForAPI(startDate)
+      )
+
+      params.append(
+        'end_date',
+        formatDateForAPI(endDate)
+      )
+    }
+
+
+    // Last Month
+    else if (dateFilter === 'last-month') {
+      const startDate = new Date(
+        currentYear,
+        currentMonth - 1,
+        1
+      )
+
+      const endDate = new Date(
+        currentYear,
+        currentMonth,
+        0
+      )
+
+      params.append(
+        'start_date',
+        formatDateForAPI(startDate)
+      )
+
+      params.append(
+        'end_date',
+        formatDateForAPI(endDate)
+      )
+    }
+
+
+    // Custom Month + Year
+    else if (dateFilter === 'custom') {
+      const startDate = new Date(
+        Number(selectedYear),
+        Number(selectedMonth),
+        1
+      )
+
+      const endDate = new Date(
+        Number(selectedYear),
+        Number(selectedMonth) + 1,
+        0
+      )
+
+      params.append(
+        'start_date',
+        formatDateForAPI(startDate)
+      )
+
+      params.append(
+        'end_date',
+        formatDateForAPI(endDate)
+      )
+    }
+
+
+    fetch(
+      `http://127.0.0.1:8000/transactions/?${params.toString()}`
+    )
+      .then((response) => {
+        const totalCount =
+          response.headers.get('x-total-count')
+
+        setTotalTransactions(
+          Number(totalCount || 0)
         )
-        setTransactions(sortedTransactions)
+
+        return response.json()
+      })
+      .then((data) => {
+        setTransactions(data)
       })
       .catch((error) => {
-        console.error('Error fetching transactions:', error)
+        console.error(
+          'Error fetching transactions:',
+          error
+        )
+      })
+
+  }, [
+    currentPage,
+    categoryFilter,
+    dateFilter,
+    selectedMonth,
+    selectedYear,
+    refreshTransactions,
+  ])
+
+    // Fetch all transactions for description search
+    const fetchAllTransactionsForSearch = async () => {
+      const allTransactions = []
+      const batchSize = 100
+      let skip = 0
+      let totalCount = 0
+
+      do {
+        const params = new URLSearchParams()
+
+        params.append('skip', skip)
+        params.append('limit', batchSize)
+
+        // Category filter
+        if (categoryFilter !== 'all') {
+          params.append('category_id', categoryFilter)
+        }
+
+        // Date filter
+        const today = new Date()
+
+        const currentYear = today.getFullYear()
+        const currentMonth = today.getMonth()
+
+        if (dateFilter === 'this-month') {
+          const startDate = new Date(
+            currentYear,
+            currentMonth,
+            1
+          )
+
+          const endDate = new Date(
+            currentYear,
+            currentMonth + 1,
+            0
+          )
+
+          params.append(
+            'start_date',
+            formatDateForAPI(startDate)
+          )
+
+          params.append(
+            'end_date',
+            formatDateForAPI(endDate)
+          )
+        }
+
+        else if (dateFilter === 'last-month') {
+          const startDate = new Date(
+            currentYear,
+            currentMonth - 1,
+            1
+          )
+
+          const endDate = new Date(
+            currentYear,
+            currentMonth,
+            0
+          )
+
+          params.append(
+            'start_date',
+            formatDateForAPI(startDate)
+          )
+
+          params.append(
+            'end_date',
+            formatDateForAPI(endDate)
+          )
+        }
+
+        else if (dateFilter === 'custom') {
+          const startDate = new Date(
+            Number(selectedYear),
+            Number(selectedMonth),
+            1
+          )
+
+          const endDate = new Date(
+            Number(selectedYear),
+            Number(selectedMonth) + 1,
+            0
+          )
+
+          params.append(
+            'start_date',
+            formatDateForAPI(startDate)
+          )
+
+          params.append(
+            'end_date',
+            formatDateForAPI(endDate)
+          )
+        }
+
+        const response = await fetch(
+          `http://127.0.0.1:8000/transactions/?${params.toString()}`
+        )
+
+        const data = await response.json()
+
+        if (skip === 0) {
+          totalCount = Number(
+            response.headers.get('x-total-count') || 0
+          )
+        }
+
+        allTransactions.push(...data)
+
+        skip += batchSize
+
+      } while (skip < totalCount)
+
+      return allTransactions
+    }
+
+    // Fetch all filtered transactions and search descriptions
+    useEffect(() => {
+      const runSearch = async () => {
+        try {
+          const allTransactions =
+            await fetchAllTransactionsForSearch()
+
+          setAllFilteredTransactions(allTransactions)
+
+          if (search.trim() === '') {
+            setSearchResults([])
+            return
+          }
+
+          const matches = allTransactions.filter(
+            (transaction) =>
+              transaction.description
+                .toLowerCase()
+                .includes(search.toLowerCase())
+          )
+
+          setSearchResults(matches)
+
+        } catch (error) {
+          console.error(
+            'Error searching transactions:',
+            error
+          )
+        }
+      }
+
+      runSearch()
+
+    }, [
+      search,
+      categoryFilter,
+      dateFilter,
+      selectedMonth,
+      selectedYear,
+      refreshTransactions,
+    ])
+
+    // Recalculate summary based on current filters and search
+    useEffect(() => {
+      const transactionsForSummary =
+        search.trim() === ''
+          ? allFilteredTransactions
+          : searchResults
+
+      const income = transactionsForSummary
+        .filter(
+          (transaction) =>
+            transaction.transaction_type === 'income'
+        )
+        .reduce(
+          (total, transaction) =>
+            total + Number(transaction.amount),
+          0
+        )
+
+      const expenses = transactionsForSummary
+        .filter(
+          (transaction) =>
+            transaction.transaction_type === 'expense'
+        )
+        .reduce(
+          (total, transaction) =>
+            total + Number(transaction.amount),
+          0
+        )
+
+      setSummary({
+        income,
+        expenses,
+        net: income - expenses,
+      })
+    }, [
+      allFilteredTransactions,
+      searchResults,
+      search,
+    ])
+
+    // Fetch categories from backend
+    useEffect(() => {
+    fetch('http://127.0.0.1:8000/categories/')
+      .then((response) => response.json())
+      .then((data) => {
+        setCategories(data)
+      })
+      .catch((error) => {
+        console.error('Error fetching categories:', error)
       })
   }, [])
 
-  // Fetch categories from backend
-  useEffect(() => {
-  fetch('http://127.0.0.1:8000/categories/')
-    .then((response) => response.json())
-    .then((data) => {
-      setCategories(data)
-    })
-    .catch((error) => {
-      console.error('Error fetching categories:', error)
-    })
-}, [])
+    // Return to page 1 when filters or search change
+    useEffect(() => {
+      setCurrentPage(1)
+    }, [
+      search,
+      categoryFilter,
+      dateFilter,
+      selectedMonth,
+      selectedYear,
+    ])
 
   const handleAddTransaction = async () => {
   const transactionData = {
@@ -104,20 +455,13 @@ function TransactionsPage() {
       amount: '',
     })
 
+    setRefreshTransactions((value) => value + 1)
     setShowAddModal(false)
   } catch (error) {
     console.error('Error adding transaction:', error)
   }
 }
 
-  // Calculate total income
-  const income = transactions
-    .filter((transaction) => transaction.transaction_type === 'income')
-    .reduce(
-      (total, transaction) => total + Number(transaction.amount),
-      0
-    )
-  
   // For delete 
   const handleDeleteTransaction = async (transactionId) => {
     const confirmed = window.confirm(
@@ -145,6 +489,9 @@ function TransactionsPage() {
           (transaction) => transaction.id !== transactionId
         )
       )
+
+      setRefreshTransactions((value) => value + 1)
+
     } catch (error) {
       console.error('Error deleting transaction:', error)
     }
@@ -197,6 +544,8 @@ function TransactionsPage() {
             : transaction
         )
       )
+      
+      setRefreshTransactions((value) => value + 1)
 
       setShowEditModal(false)
       setEditingTransaction(null)
@@ -205,90 +554,24 @@ function TransactionsPage() {
       console.error('Error updating transaction:', error)
     }
   }
-  
-  // Calculate total expenses
-  const expenses = transactions
-    .filter((transaction) => transaction.transaction_type === 'expense')
-    .reduce(
-      (total, transaction) => total + Number(transaction.amount),
-      0
-    )
 
-  // Calculate net balance
-  const net = income - expenses
-
-  // Filter transactions by description, category and date
-  const filteredTransactions = transactions.filter((transaction) => {
-  // Search filter
-  const matchesSearch = transaction.description
-    .toLowerCase()
-    .includes(search.toLowerCase())
-
-  // Category filter
-  const matchesCategory =
-    categoryFilter === 'all' ||
-    transaction.category_id === Number(categoryFilter)
-
-  // Date filter
-  const transactionDate = new Date(transaction.transaction_date)
-
-  const transactionMonth = transactionDate.getMonth()
-  const transactionYear = transactionDate.getFullYear()
-
-  const today = new Date()
-
-  const currentMonth = today.getMonth()
-  const currentYear = today.getFullYear()
-
-  let matchesDate = true
-
-  // This Month
-  if (dateFilter === 'this-month') {
-    matchesDate =
-      transactionMonth === currentMonth &&
-      transactionYear === currentYear
-  }
-
-  // Last Month
-  else if (dateFilter === 'last-month') {
-    const lastMonthDate = new Date(
-      currentYear,
-      currentMonth - 1,
-      1
-    )
-
-    matchesDate =
-      transactionMonth === lastMonthDate.getMonth() &&
-      transactionYear === lastMonthDate.getFullYear()
-  }
-
-  // Custom Month + Year
-  else if (dateFilter === 'custom') {
-    matchesDate =
-      transactionMonth === Number(selectedMonth) &&
-      transactionYear === Number(selectedYear)
-  }
-
-  // All Time
-  else if (dateFilter === 'all-time') {
-    matchesDate = true
-  }
-
-  return matchesSearch && matchesCategory && matchesDate
-})
+  // Decide which transactions to display
+  const displayedTransactions =
+    search.trim() === ''
+      ? transactions
+      : searchResults.slice(
+          (currentPage - 1) * transactionsPerPage,
+          currentPage * transactionsPerPage
+        )
 
   // Pagination
   const totalPages = Math.ceil(
-    filteredTransactions.length / transactionsPerPage
+    (
+      search.trim() === ''
+        ? totalTransactions
+        : searchResults.length
+    ) / transactionsPerPage
   )
-  const startIndex =
-    (currentPage - 1) * transactionsPerPage
-
-  const endIndex =
-    startIndex + transactionsPerPage
-
-  const paginatedTransactions =
-    filteredTransactions.slice(startIndex, endIndex)
 
   return (
     <div className="transactions-page">
@@ -358,18 +641,24 @@ function TransactionsPage() {
 
           <div className="summary-card income-card">
             <h3>Income</h3>
-            <p>${income.toFixed(2)}</p>
+            <p>${summary.income.toFixed(2)}</p>
           </div>
 
           <div className="summary-card expense-card">
             <h3>Expenses</h3>
-            <p>${expenses.toFixed(2)}</p>
+            <p>${summary.expenses.toFixed(2)}</p>
           </div>
 
           <div className="summary-card net-card">
             <h3>Net</h3>
-            <p className={net >= 0 ? 'positive-net' : 'negative-net'}>
-                ${net.toFixed(2)}
+            <p
+              className={
+                summary.net >= 0
+                  ? 'positive-net'
+                  : 'negative-net'
+              }
+            >
+              ${summary.net.toFixed(2)}
             </p>
           </div>
 
@@ -488,7 +777,7 @@ function TransactionsPage() {
 
             <tbody>
 
-              {paginatedTransactions.map((transaction) => (
+              {displayedTransactions.map((transaction) => (
 
                 <tr key={transaction.id}>
 
@@ -562,6 +851,34 @@ function TransactionsPage() {
             </tbody>
 
           </table>
+
+          <div className="pagination">
+
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() =>
+                setCurrentPage((page) => page - 1)
+              }
+            >
+              Previous
+            </button>
+
+            <span>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              disabled={currentPage === totalPages}
+              onClick={() =>
+                setCurrentPage((page) => page + 1)
+              }
+            >
+              Next
+            </button>
+
+          </div>
 
         </div>
 
