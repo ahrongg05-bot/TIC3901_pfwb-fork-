@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.core.database import get_db
@@ -14,6 +14,11 @@ from backend.schemas.common import TransactionType
 from backend.schemas.transaction import TransactionCreate, TransactionOut, TransactionUpdate
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
+
+# Pagination settings for GET /transactions/
+DEFAULT_PAGE_SIZE = 20
+MAX_PAGE_SIZE = 100
+TOTAL_COUNT_HEADER = "X-Total-Count"
 
 
 @router.post("/", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
@@ -35,16 +40,20 @@ def create_transaction(data: TransactionCreate, db: Session = Depends(get_db)):
 
 @router.get("/", response_model=list[TransactionOut])
 def list_transactions(
+    response: Response,
     user_id: int | None = None,
     category_id: int | None = None,
     transaction_type: TransactionType | None = None,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
     skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     db: Session = Depends(get_db),
 ):
     # All filters are optional, e.g. GET /transactions/?user_id=1&transaction_type=expense
+    # Pagination: page N (1-based) of size L is GET /transactions/?skip=(N-1)*L&limit=L
+    # The total number of matching rows (across all pages) is returned in the
+    # X-Total-Count response header, so the client can work out the page count.
     stmt = select(Transaction)
     if user_id is not None:
         stmt = stmt.where(Transaction.user_id == user_id)
@@ -57,7 +66,16 @@ def list_transactions(
     if end_date is not None:
         stmt = stmt.where(Transaction.transaction_date <= end_date)
 
-    stmt = stmt.order_by(Transaction.transaction_date.desc()).offset(skip).limit(limit)
+    # Count every row that matches the filters, before the page is cut out.
+    total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
+    response.headers[TOTAL_COUNT_HEADER] = str(total)
+
+    # id is a tiebreaker so rows sharing a date keep a fixed order across pages.
+    stmt = (
+        stmt.order_by(Transaction.transaction_date.desc(), Transaction.id.desc())
+        .offset(skip)
+        .limit(limit)
+    )
     return db.execute(stmt).scalars().all()
 
 
