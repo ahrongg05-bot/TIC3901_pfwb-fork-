@@ -8,16 +8,24 @@ iSave is a personal finance web application that helps users understand their sp
 
 # How to run
 
-## React + Vite Frontend
+## 1. FastAPI Backend
 
-Open a separate terminal and run
-```
-npm run dev
-```
+First, run the backend.
 
-## FastAPI Backend
+1\. Open a terminal on repo root.
 
-Open a separate terminal and run
+2\. Run
 ```
 uvicorn backend.main:app --reload
+```
+
+## 2. React + Vite Frontend
+
+Second, run the frontend.
+
+1\. Open a terminal on the frontend\ folder.
+
+2\. Run
+```
+npm run dev
 ```
