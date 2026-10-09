@@ -47,3 +47,10 @@ class TransactionOut(TransactionBase):
     category_source: CategorySource | None
     category_confidence: Decimal | None
     created_at: datetime | None
+
+
+class TransactionSummary(BaseModel):
+    """GET /transactions/summary response: totals over every row matching the filters."""
+    income: Decimal
+    expenses: Decimal
+    net: Decimal
