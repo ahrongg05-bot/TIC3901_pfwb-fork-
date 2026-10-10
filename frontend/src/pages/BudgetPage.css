@@ -1,0 +1,146 @@
+
+/* =========================
+   BUDGET PERIOD
+   ========================= */
+
+.budget-period {
+  max-width: 900px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.budget-period h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.budget-date-filters {
+  display: flex;
+  gap: 10px;
+}
+
+.budget-date-filters select {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: white;
+  color: #374151;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.budget-date-filters select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+/* =========================
+   BUDGET SECTIONS
+   ========================= */
+
+.budget-section {
+  max-width: 900px;
+  background: white;
+  padding: 24px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.budget-section h2 {
+  margin: 0 0 22px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* =========================
+   PROGRESS BAR
+   ========================= */
+
+.budget-progress-track {
+  width: 100%;
+  height: 14px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.budget-progress-caption {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* =========================
+   EMPTY STATE
+   ========================= */
+
+.budget-empty-state {
+  padding: 40px 20px;
+  text-align: center;
+  background: #f9fafb;
+  border-radius: 10px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+/* =========================
+   RESPONSIVE
+   ========================= */
+
+@media (max-width: 900px) {
+  .budget-period {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .budget-date-filters {
+    flex-wrap: wrap;
+  }
+}
+
+/* =========================
+   CATEGORY BUDGET LIST
+   ========================= */
+
+.budget-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.budget-category-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.budget-category-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.budget-category-details strong {
+  font-size: 14px;
+  color: #111827;
+}
+
+.budget-category-details span {
+  font-size: 14px;
+  color: #6b7280;
+}
