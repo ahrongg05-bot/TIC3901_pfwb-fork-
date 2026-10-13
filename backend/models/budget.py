@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, Date, DateTime, ForeignKey, DECIMAL
+# backend/models/budget.py
+from sqlalchemy import Column, Integer, Date, DateTime, ForeignKey, DECIMAL, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from backend.core.database import Base
@@ -6,6 +7,11 @@ from backend.core.database import Base
 
 class Budget(Base):
     __tablename__ = "budgets"
+    # DB-level backstop against duplicates (e.g. two POSTs racing each other).
+    # Overlapping ranges with different start dates are caught in the router.
+    __table_args__ = (
+        UniqueConstraint("user_id", "category_id", "start_date", name="uq_budget_user_category_start"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
