@@ -3,6 +3,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.core.database import get_db
@@ -14,15 +15,57 @@ from backend.schemas.budget import BudgetCreate, BudgetOut, BudgetUpdate
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 
+DUPLICATE_MESSAGE = "A budget for this category already covers this period. Edit it instead."
+
+
+def _conflict(existing_id: int | None = None) -> HTTPException:
+    detail = {"message": DUPLICATE_MESSAGE}
+    if existing_id is not None:
+        detail["existing_budget_id"] = existing_id
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+
+def ensure_no_overlap(
+    db: Session,
+    user_id: int,
+    category_id: int,
+    start: date,
+    end: date,
+    exclude_id: int | None = None,
+) -> None:
+    """Raise 409 if this user already has a budget for this category whose
+    date range overlaps [start, end]. Pass exclude_id when updating."""
+    stmt = select(Budget.id).where(
+        Budget.user_id == user_id,
+        Budget.category_id == category_id,
+        Budget.start_date <= end,
+        Budget.end_date >= start,
+    )
+    if exclude_id is not None:
+        stmt = stmt.where(Budget.id != exclude_id)
+    existing_id = db.execute(stmt.limit(1)).scalar_one_or_none()
+    if existing_id is not None:
+        raise _conflict(existing_id)
+
+
+def _commit_or_conflict(db: Session) -> None:
+    # Catches the unique constraint if two requests slip past the overlap check together.
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise _conflict()
+
 
 @router.post("/", response_model=BudgetOut, status_code=status.HTTP_201_CREATED)
 def create_budget(data: BudgetCreate, db: Session = Depends(get_db)):
     ensure_exists(db, User, data.user_id, "user_id")
     ensure_exists(db, Category, data.category_id, "category_id")
+    ensure_no_overlap(db, data.user_id, data.category_id, data.start_date, data.end_date)
 
     budget = Budget(**data.model_dump())
     db.add(budget)
-    db.commit()
+    _commit_or_conflict(db)
     db.refresh(budget)
     return budget
 
@@ -61,17 +104,24 @@ def update_budget(budget_id: int, data: BudgetUpdate, db: Session = Depends(get_
     if "category_id" in data.model_fields_set:
         ensure_exists(db, Category, data.category_id, "category_id")
 
-    apply_updates(budget, data)
+    # Work out the merged values before touching the row, so the checks below
+    # don't leave a half-applied object in the session.
+    fields = data.model_fields_set
+    category_id = data.category_id if "category_id" in fields else budget.category_id
+    start_date = data.start_date if "start_date" in fields else budget.start_date
+    end_date = data.end_date if "end_date" in fields else budget.end_date
 
     # The schema can't check this on a partial update, so check the merged result.
-    if budget.end_date < budget.start_date:
-        db.rollback()
+    if end_date < start_date:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="end_date must be on or after start_date",
         )
 
-    db.commit()
+    ensure_no_overlap(db, budget.user_id, category_id, start_date, end_date, exclude_id=budget.id)
+
+    apply_updates(budget, data)
+    _commit_or_conflict(db)
     db.refresh(budget)
     return budget
 
