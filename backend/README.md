@@ -32,7 +32,7 @@
 
 1. To run database.py
 
-`python -m backend.database`
+`python -m backend.core.database`
 
 # Error Handling
 
