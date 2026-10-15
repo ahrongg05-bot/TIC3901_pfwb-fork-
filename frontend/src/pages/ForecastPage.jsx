@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import './TransactionsPage.css'
+import './ForecastPage.css'
 
 function ForecastPage() {
   const [forecast, setForecast] = useState(null)
@@ -77,20 +78,19 @@ function ForecastPage() {
           <>
             <section>
               <p>
-                Demo forecast using synthetic data — not your actual
-                personal transactions.
+                Demo forecast using DUMMY data
               </p>
 
-              <h2>Predicted Spending: {forecast.forecast_month}</h2>
-              <h1>{formatMoney(forecast.predicted_spending)}</h1>
+              <h2>Predicted Spending of {forecast.forecast_month} is: 
+                <strong> {formatMoney(forecast.predicted_spending)}</strong></h2>
+              <h1></h1>
               <p>
                 Model evaluation MAE: {formatMoney(forecast.mae)}
               </p>
             </section>
 
             <section>
-              <h2>Monthly Spending History</h2>
-              <p>Historical monthly expenses from the demo dataset.</p>
+              <p>Historical monthly expenses from DUMMY data: </p>
               <br />
               <div style={{ width: '100%', height: 320 }}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -125,6 +125,79 @@ function ForecastPage() {
                 </ResponsiveContainer>
               </div>
             </section>
+
+              <section className="forecast-guide">
+                <div className="guide-heading">
+                  <p>How the prediction works and what the results mean.</p>
+                </div>
+
+                <div className="guide-notice">
+                  <strong>DUMMY data:</strong> Uses the total DUMMY transactions from
+                  October 2025 to September 2026.
+                </div>
+
+                <div className="guide-grid">
+                  <article className="guide-card">
+                    <h3>How it works?</h3>
+                    <p>
+                      The model totals expenses for each month, then uses Linear
+                      Regression to learn a trend and predict October 2026 spending.
+                    </p>
+                    <p>
+                      The graph shows historical monthly totals; the
+                      <strong> $866.04 </strong>
+                      figure above is the forecast.
+                    </p>
+                  </article>
+
+                  <article className="guide-card">
+                    <h3>What does MAE mean?</h3>
+                    <p>
+                      MAE measures the average absolute difference between predicted
+                      and actual spending across the last 3 test months.
+                    </p>
+                    <div className="mae-calculation">
+                      <span>Example calculation</span>
+                      <strong>
+                          <ul>
+                            <li>
+                              Month 1: Actual $800, predicted $900 →{" "}
+                              <strong>$100 error</strong>
+                            </li>
+                            <li>
+                              Month 2: Actual $1,000, predicted $850 →{" "}
+                              <strong>$150 error</strong>
+                            </li>
+                            <li>
+                              Month 3: Actual $700, predicted $800 →{" "}
+                              <strong>$100 error</strong>
+                            </li>
+                          </ul>
+                      </strong>
+                          
+                          <p>
+                            MAE is the average of these absolute errors:
+                          </p>
+
+                            <strong>
+                              ($100 + $150 + $100) ÷ 3 = $116.67
+                            </strong>
+
+
+                    </div>
+                    <p>
+                      In this example, predictions differ from actual spending
+                      by an average of $116.67. Our model's actual MAE is{" "}
+                      <strong>{formatMoney(forecast.mae)}</strong>, calculated
+                      using the last three months of historical data for testing.
+                    </p>
+
+                    <p>
+                      A lower MAE generally indicates more accurate predictions.
+                    </p>
+                  </article>
+                </div>
+              </section>
           </>
         )}
       </main>
