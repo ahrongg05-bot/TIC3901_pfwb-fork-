@@ -595,7 +595,7 @@ function TransactionsPage() {
           </Link>
 
           <Link to="#">Budget</Link>
-          <Link to="#">Forecast</Link>
+          <Link to="/forecast">Forecast</Link>
           <Link to="#">Scenarios</Link>
         </nav>
 
