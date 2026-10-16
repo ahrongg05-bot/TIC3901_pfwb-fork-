@@ -38,6 +38,21 @@ function BudgetPage() {
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [editingBudget, setEditingBudget] = useState(null)
+  const [deletingBudget, setDeletingBudget] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deletingInProgress, setDeletingInProgress] = useState(false)
+
+  const [editBudgetAmount, setEditBudgetAmount] = useState('')
+  const [editError, setEditError] = useState('')
+  const [savingBudget, setSavingBudget] = useState(false)
+
+  const [newBudgetCategory, setNewBudgetCategory] = useState('')
+  const [newBudgetAmount, setNewBudgetAmount] = useState('')
+  const [createError, setCreateError] = useState('')
+  const [creatingBudget, setCreatingBudget] = useState(false)
+  const [refreshBudget, setRefreshBudget] = useState(0)
 
   // Selected month's date range
   const startDate = new Date(
@@ -178,7 +193,178 @@ function BudgetPage() {
     return () => {
       cancelled = true
     }
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonth, selectedYear, refreshBudget])
+
+  const closeCreateModal = () => {
+    setShowCreateModal(false)
+    setNewBudgetCategory('')
+    setNewBudgetAmount('')
+    setCreateError('')
+  } 
+
+  const handleCreateBudget = async () => {
+  setCreateError('')
+
+  if (!newBudgetCategory) {
+    setCreateError('Please select a category.')
+    return
+  }
+
+  if (
+    newBudgetAmount.trim() === '' ||
+    !Number.isFinite(Number(newBudgetAmount)) ||
+    Number(newBudgetAmount) <= 0
+  ) {
+    setCreateError('Please enter a valid budget amount greater than 0.')
+    return
+  }
+
+  setCreatingBudget(true)
+
+  try {
+    const response = await fetch(`${API_URL}/budgets/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        user_id: TEST_USER_ID,
+        category_id: Number(newBudgetCategory),
+        amount: Number(newBudgetAmount),
+        start_date: monthStart,
+        end_date: monthEnd,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+
+      if (response.status === 409) {
+        throw new Error(
+          errorData.detail?.message ||
+          'A budget already exists for this category and month.'
+        )
+      }
+
+      throw new Error(
+        typeof errorData.detail === 'string'
+          ? errorData.detail
+          : 'Failed to create budget.'
+      )
+    }
+
+    setShowCreateModal(false)
+    setNewBudgetCategory('')
+    setNewBudgetAmount('')
+    setCreateError('')
+
+    // Reload budget data and recalculate totals
+    setRefreshBudget((previous) => previous + 1)
+  } catch (err) {
+    setCreateError(err.message || 'Unable to create budget.')
+  } finally {
+    setCreatingBudget(false)
+  }
+}
+
+  const handleEditBudget = async () => {
+    setEditError('')
+
+    if (!editingBudget) {
+      return
+    }
+
+    if (
+      editBudgetAmount.trim() === '' ||
+      !Number.isFinite(Number(editBudgetAmount)) ||
+      Number(editBudgetAmount) <= 0
+    ) {
+      setEditError('Please enter a valid budget amount greater than 0.')
+      return
+    }
+
+    setSavingBudget(true)
+
+    try {
+      const response = await fetch(
+        `${API_URL}/budgets/${editingBudget.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: Number(editBudgetAmount),
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+
+        throw new Error(
+          errorData.detail?.message ||
+          (typeof errorData.detail === 'string'
+            ? errorData.detail
+            : 'Failed to update budget.')
+        )
+      }
+
+      // Close modal and clear form
+      setEditingBudget(null)
+      setEditBudgetAmount('')
+      setEditError('')
+
+      // Reload budgets and recalculate totals
+      setRefreshBudget((previous) => previous + 1)
+
+    } catch (err) {
+      setEditError(err.message || 'Unable to update budget.')
+    } finally {
+      setSavingBudget(false)
+    }
+  }
+
+  const handleDeleteBudget = async () => {
+    if (!deletingBudget || deletingInProgress) {
+      return
+    }
+
+    setDeleteError('')
+    setDeletingInProgress(true)
+
+    try {
+      const response = await fetch(
+        `${API_URL}/budgets/${deletingBudget.id}`,
+        {
+          method: 'DELETE',
+        }
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+
+        throw new Error(
+          errorData.detail?.message ||
+          (typeof errorData.detail === 'string'
+            ? errorData.detail
+            : 'Failed to delete budget.')
+        )
+      }
+
+      // Close the confirmation modal
+      setDeletingBudget(null)
+      setDeleteError('')
+
+      // Refresh budgets and recalculate totals
+      setRefreshBudget((previous) => previous + 1)
+
+    } catch (err) {
+      setDeleteError(err.message || 'Unable to delete budget.')
+    } finally {
+      setDeletingInProgress(false)
+    }
+  }
 
   // Only budgets covering the selected month
   const monthlyBudgets = budgets.filter((budget) => {
@@ -292,8 +478,7 @@ function BudgetPage() {
           <button
             className="add-transaction-button"
             type="button"
-            disabled
-            title="Available after budget creation is implemented"
+            onClick={() => setShowCreateModal(true)}
           >
             + Create Budget
           </button>
@@ -347,7 +532,7 @@ function BudgetPage() {
           </div>
 
           <div className="summary-card expense-card">
-            <h3>Total Spent</h3>
+            <h3>Budgeted Spending</h3>
             <p>${totalSpent.toFixed(2)}</p>
           </div>
 
@@ -372,7 +557,9 @@ function BudgetPage() {
 
           <div className="budget-progress-track">
             <div
-              className="budget-progress-fill"
+              className={`budget-progress-fill ${
+                remaining < 0 ? 'budget-progress-over' : ''
+              }`}
               style={{
                 width: `${Math.min(percentageUsed, 100)}%`,
               }}
@@ -432,24 +619,49 @@ function BudgetPage() {
                   >
 
                     <div className="budget-category-details">
+                      <div className="budget-category-title-row">
+                        <strong>{categoryName}</strong>
 
-                      <strong>{categoryName}</strong>
+                        <div className="budget-category-actions">
+                          <button
+                            type="button"
+                            className="budget-edit-button"
+                            onClick={() => {
+                              setEditingBudget(budget)
+                              setEditBudgetAmount(String(budget.amount))
+                              setEditError('')
+                            }}
+                          >
+                            Edit
+                          </button>
 
-                      <span>
-                        ${categorySpent.toFixed(2)} spent
-                        {' / '}
-                        ${budgetLimit.toFixed(2)} limit
-                      </span>
+                          <button
+                            type="button"
+                            className="budget-delete-button"
+                            onClick={() => setDeletingBudget(budget)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
 
-                      <span>
-                        ${categoryRemaining.toFixed(2)} remaining
-                      </span>
+                        <span>
+                          ${categorySpent.toFixed(2)} spent
+                          {' / '}
+                          ${budgetLimit.toFixed(2)} limit
+                        </span>
 
-                    </div>
+                        <span>
+                          ${categoryRemaining.toFixed(2)} remaining
+                        </span>
+
+                      </div>
 
                     <div className="budget-progress-track">
                       <div
-                        className="budget-progress-fill"
+                        className={`budget-progress-fill ${
+                          categoryRemaining < 0 ? 'budget-progress-over' : ''
+                        }`}
                         style={{
                           width: `${Math.min(
                             categoryPercentage,
@@ -457,8 +669,8 @@ function BudgetPage() {
                           )}%`,
                         }}
                       />
-                    </div>
-
+                    </div> 
+                    
                     <p className="budget-progress-caption">
                       {categoryPercentage.toFixed(0)}% used
                     </p>
@@ -473,6 +685,218 @@ function BudgetPage() {
         </div>
 
       </main>
+
+      {/* Create Budget Modal */}
+      {showCreateModal && (
+        <div
+          className="budget-modal-overlay"
+          onClick={closeCreateModal}
+        >
+          <div
+            className="budget-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="budget-modal-header">
+              <h2>Create Budget</h2>
+
+              <button
+                type="button"
+                onClick={closeCreateModal}
+              >
+                ×
+              </button>
+            </div>
+
+            <p>
+              Set a spending limit for {months[selectedMonth]} {selectedYear}.
+            </p>
+
+            <label>Category</label>
+            <select
+              value={newBudgetCategory}
+              onChange={(event) => setNewBudgetCategory(event.target.value)}
+            >
+              <option value="" disabled>
+                Select a category
+              </option>
+
+              {categories
+                .filter((category) => category.id !== 1)
+                .map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+            </select>
+
+            <label>Budget Amount ($)</label>
+            <input
+              type="number"
+              placeholder="Enter budget amount"
+              min="0.01"
+              step="0.01"
+              value={newBudgetAmount}
+              onChange={(event) => setNewBudgetAmount(event.target.value)}
+            />
+
+            {createError && (
+              <p className="budget-create-error" role="alert">
+                {createError}
+              </p>
+            )}
+
+            <div className="budget-modal-actions">
+              <button
+                type="button"
+                onClick={closeCreateModal}
+              >
+                Cancel
+              </button>
+
+              <button 
+                type="button"
+                onClick={handleCreateBudget}
+                disabled={creatingBudget}
+              >
+                {creatingBudget ? 'Creating...' : 'Create Budget'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Budget Modal */}
+      {editingBudget && (
+        <div
+          className="budget-modal-overlay"
+          onClick={() => setEditingBudget(null)}
+        >
+          <div
+            className="budget-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="budget-modal-header">
+              <h2>Edit Budget</h2>
+
+              <button
+                type="button"
+                onClick={() => setEditingBudget(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <p>
+              Update the budget amount for {months[selectedMonth]} {selectedYear}.
+            </p>
+
+            <label>Category</label>
+            <input
+              type="text"
+              value={
+                categories.find(
+                  (category) => category.id === editingBudget.category_id
+                )?.name || 'Unknown Category'
+              }
+              disabled
+            />
+
+            <label>Budget Amount ($)</label>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={editBudgetAmount}
+              onChange={(event) => setEditBudgetAmount(event.target.value)}
+            />
+
+            {editError && (
+              <p className="budget-create-error" role="alert">
+                {editError}
+              </p>
+            )}
+
+            <div className="budget-modal-actions">
+              <button
+                type="button"
+                onClick={() => setEditingBudget(null)}
+              >
+                Cancel
+              </button>
+
+              <button 
+                type="button"
+                onClick={handleEditBudget}
+                disabled={savingBudget}
+              >
+                {savingBudget ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )} 
+
+      {/* Delete Budget Confirmation Modal */}
+      {deletingBudget && (
+        <div
+          className="budget-modal-overlay"
+          onClick={() => setDeletingBudget(null)}
+        >
+          <div
+            className="budget-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="budget-modal-header">
+              <h2>Delete Budget</h2>
+
+              <button
+                type="button"
+                onClick={() => setDeletingBudget(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <p>
+              Are you sure you want to delete the{' '}
+              <strong>
+                {categories.find(
+                  (category) => category.id === deletingBudget.category_id
+                )?.name || 'selected'}
+              </strong>
+              {' '}budget of ${Number(deletingBudget.amount).toFixed(2)}
+              {' '}for {months[selectedMonth]} {selectedYear}?
+            </p>
+
+            <p>This action cannot be undone.</p>
+            
+            {deleteError && (
+              <p className="budget-create-error" role="alert">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="budget-modal-actions">
+              <button
+                type="button"
+                onClick={() => setDeletingBudget(null)}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="budget-confirm-delete"
+                onClick={handleDeleteBudget}
+                disabled={deletingInProgress}
+              >
+                {deletingInProgress ? 'Deleting...' : 'Delete Budget'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
