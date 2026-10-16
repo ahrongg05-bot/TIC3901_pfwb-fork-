@@ -588,7 +588,7 @@ function TransactionsPage() {
         </div>
 
         <nav>
-          <Link to="#">Dashboard</Link>
+          <Link to="/dashboard">Dashboard</Link>
 
           <Link
             className="active"
