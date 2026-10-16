@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './TransactionsPage.css'
+const TEST_USER_ID = 1
 
 const formatDateForAPI = (date) => {
   const year = date.getFullYear()
@@ -62,6 +63,7 @@ function TransactionsPage() {
 
     const params = new URLSearchParams()
 
+    params.append('user_id', TEST_USER_ID)
     params.append('skip', skip)
     params.append('limit', transactionsPerPage)
 
@@ -199,6 +201,7 @@ function TransactionsPage() {
       do {
         const params = new URLSearchParams()
 
+        params.append('user_id', TEST_USER_ID)
         params.append('skip', skip)
         params.append('limit', batchSize)
 
@@ -418,7 +421,7 @@ function TransactionsPage() {
     description: newTransaction.description,
     amount: Number(newTransaction.amount),
     transaction_type: newTransaction.transaction_type,
-    user_id: 2,
+    user_id: TEST_USER_ID,
   }
 
   try {
@@ -594,7 +597,7 @@ function TransactionsPage() {
             Transactions
           </Link>
 
-          <Link to="#">Budget</Link>
+          <Link to="/budget">Budget</Link>
           <Link to="/forecast">Forecast</Link>
           <Link to="#">Scenarios</Link>
         </nav>
