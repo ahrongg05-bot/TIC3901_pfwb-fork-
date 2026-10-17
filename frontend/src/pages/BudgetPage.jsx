@@ -437,8 +437,10 @@ function BudgetPage() {
         </div>
 
         <nav>
-          <Link to="#">Dashboard</Link>
-
+          <Link to="/Dashboard">
+            Dashboard
+          </Link>
+          
           <Link to="/transactions">
             Transactions
           </Link>
@@ -447,7 +449,10 @@ function BudgetPage() {
             Budget
           </Link>
 
-          <Link to="#">Forecast</Link>
+          <Link to="/Forecast">
+            Forecast
+          </Link>
+          
           <Link to="#">Scenarios</Link>
         </nav>
 

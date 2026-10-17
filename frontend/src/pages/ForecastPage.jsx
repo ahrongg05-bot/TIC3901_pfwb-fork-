@@ -50,9 +50,9 @@ function ForecastPage() {
         </div>
 
         <nav>
-          <Link to="#">Dashboard</Link>
+          <Link to="/Dashboard">Dashboard</Link>
           <Link to="/transactions">Transactions</Link>
-          <Link to="#">Budget</Link>
+          <Link to="/Budget">Budget</Link>
           <Link className="active" to="/forecast">Forecast</Link>
           <Link to="#">Scenarios</Link>
         </nav>
