@@ -18,12 +18,12 @@ def create_category(data: CategoryCreate, db: Session = Depends(get_db)):
     db.add(category)
     try:
         db.commit()
-    except IntegrityError:  # name is unique
+    except IntegrityError as e:  # name is unique
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Category '{data.name}' already exists",
-        )
+        ) from e
     db.refresh(category)
     return category
 

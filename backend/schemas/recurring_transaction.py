@@ -19,11 +19,13 @@ class RecurringTransactionBase(BaseModel):
 
 class RecurringTransactionCreate(RecurringTransactionBase):
     """POST request body."""
+
     user_id: int  # TEMPORARY until JWT auth, same as TransactionCreate
 
 
 class RecurringTransactionUpdate(BaseModel):
     """PATCH request body."""
+
     category_id: int | None = None
     description: str | None = Field(default=None, max_length=255)
     amount: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
@@ -35,6 +37,7 @@ class RecurringTransactionUpdate(BaseModel):
 
 class RecurringTransactionOut(RecurringTransactionBase):
     """GET response."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int

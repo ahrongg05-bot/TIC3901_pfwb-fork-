@@ -20,11 +20,13 @@ class BudgetBase(BaseModel):
 
 class BudgetCreate(BudgetBase):
     """POST request body."""
+
     user_id: int  # TEMPORARY until JWT auth
 
 
 class BudgetUpdate(BaseModel):
     """PATCH request body."""
+
     # Partial update: the start/end check needs the stored row too,
     # so do it in the service after merging these fields.
     category_id: int | None = None
@@ -35,6 +37,7 @@ class BudgetUpdate(BaseModel):
 
 class BudgetOut(BudgetBase):
     """GET response."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int

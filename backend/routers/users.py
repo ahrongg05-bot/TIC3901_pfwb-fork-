@@ -19,12 +19,12 @@ def _commit_or_409(db: Session):
     """username and email are unique: turn a duplicate into a 409 instead of a 500."""
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError as e:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Username or email already in use",
-        )
+        ) from e
 
 
 @router.post("/", response_model=UserOut, status_code=status.HTTP_201_CREATED)

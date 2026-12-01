@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String
 from sqlalchemy.orm import relationship
+
 from backend.core.database import Base
 
 
@@ -21,6 +22,8 @@ class Category(Base):
         "AnalysisResult", back_populates="category", passive_deletes=True
     )
     budgets = relationship(
-        "Budget", back_populates="category",
-        cascade="all, delete-orphan", passive_deletes=True,
+        "Budget",
+        back_populates="category",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )

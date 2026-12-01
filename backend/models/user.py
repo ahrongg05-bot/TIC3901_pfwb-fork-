@@ -1,6 +1,7 @@
-from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy import Column, DateTime, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
+
 from backend.core.database import Base
 
 
@@ -16,18 +17,26 @@ class User(Base):
     # Deleting a user deletes all their data. The FKs also have ON DELETE CASCADE,
     # so passive_deletes lets MySQL do it instead of SQLAlchemy loading every row first.
     transactions = relationship(
-        "Transaction", back_populates="user",
-        cascade="all, delete-orphan", passive_deletes=True,
+        "Transaction",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     recurring_transactions = relationship(
-        "RecurringTransaction", back_populates="user",
-        cascade="all, delete-orphan", passive_deletes=True,
+        "RecurringTransaction",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     analysis_results = relationship(
-        "AnalysisResult", back_populates="user",
-        cascade="all, delete-orphan", passive_deletes=True,
+        "AnalysisResult",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     budgets = relationship(
-        "Budget", back_populates="user",
-        cascade="all, delete-orphan", passive_deletes=True,
+        "Budget",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )

@@ -7,7 +7,12 @@ from backend.core.database import get_db
 from backend.models.category import Category
 from backend.models.recurring_transaction import RecurringTransaction
 from backend.models.user import User
-from backend.routers.helpers import apply_updates, ensure_exists, get_or_404, reject_nulls
+from backend.routers.helpers import (
+    apply_updates,
+    ensure_exists,
+    get_or_404,
+    reject_nulls,
+)
 from backend.schemas.recurring_transaction import (
     RecurringTransactionCreate,
     RecurringTransactionOut,
@@ -18,9 +23,7 @@ router = APIRouter(prefix="/recurring-transactions", tags=["recurring transactio
 
 
 @router.post("/", response_model=RecurringTransactionOut, status_code=status.HTTP_201_CREATED)
-def create_recurring_transaction(
-    data: RecurringTransactionCreate, db: Session = Depends(get_db)
-):
+def create_recurring_transaction(data: RecurringTransactionCreate, db: Session = Depends(get_db)):
     ensure_exists(db, User, data.user_id, "user_id")
     ensure_exists(db, Category, data.category_id, "category_id")
 

@@ -10,7 +10,12 @@ from backend.core.database import get_db
 from backend.models.budget import Budget
 from backend.models.category import Category
 from backend.models.user import User
-from backend.routers.helpers import apply_updates, ensure_exists, get_or_404, reject_nulls
+from backend.routers.helpers import (
+    apply_updates,
+    ensure_exists,
+    get_or_404,
+    reject_nulls,
+)
 from backend.schemas.budget import BudgetCreate, BudgetOut, BudgetUpdate
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
@@ -52,9 +57,12 @@ def _commit_or_conflict(db: Session) -> None:
     # Catches the unique constraint if two requests slip past the overlap check together.
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError as e:
         db.rollback()
-        raise _conflict()
+        raise HTTPException()(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username or email already in use",
+        ) from e
 
 
 @router.post("/", response_model=BudgetOut, status_code=status.HTTP_201_CREATED)
