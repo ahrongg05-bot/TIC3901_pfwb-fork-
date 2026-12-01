@@ -8,11 +8,11 @@ class CategoryBase(BaseModel):
 
 class CategoryCreate(CategoryBase):
     """POST request body."""
-    pass
 
 
 class CategoryOut(CategoryBase):
     """GET response."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int

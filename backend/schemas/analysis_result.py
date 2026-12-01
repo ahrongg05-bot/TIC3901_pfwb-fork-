@@ -16,11 +16,13 @@ class AnalysisResultBase(BaseModel):
 
 class AnalysisResultCreate(AnalysisResultBase):
     """POST request body."""
+
     user_id: int
 
 
 class AnalysisResultOut(AnalysisResultBase):
     """GET response."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int

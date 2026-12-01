@@ -29,33 +29,18 @@ with open("sample_transactions.csv", "w", newline="") as file:
     writer = csv.writer(file)
 
     # CSV headings
-    writer.writerow([
-        "transaction_date",
-        "category",
-        "description",
-        "amount",
-        "transaction_type"
-    ])
+    writer.writerow(["transaction_date", "category", "description", "amount", "transaction_type"])
 
     for _ in range(NUM_TRANSACTIONS):
-
         category = random.choice(list(categories.keys()))
 
         min_amount, max_amount = categories[category]
         amount = round(random.uniform(min_amount, max_amount), 2)
 
-        random_date = start_date + timedelta(
-            days=random.randint(0, date_range)
-        )
+        random_date = start_date + timedelta(days=random.randint(0, date_range))
 
         description = random.choice(descriptions[category])
 
-        writer.writerow([
-            random_date,
-            category,
-            description,
-            amount,
-            "expense"
-        ])
+        writer.writerow([random_date, category, description, amount, "expense"])
 
 print(f"Generated {NUM_TRANSACTIONS} sample transactions.")

@@ -10,7 +10,12 @@ from backend.core.database import get_db
 from backend.models.category import Category
 from backend.models.transaction import Transaction
 from backend.models.user import User
-from backend.routers.helpers import apply_updates, ensure_exists, get_or_404, reject_nulls
+from backend.routers.helpers import (
+    apply_updates,
+    ensure_exists,
+    get_or_404,
+    reject_nulls,
+)
 from backend.schemas.common import TransactionType
 from backend.schemas.transaction import (
     TransactionCreate,
@@ -117,8 +122,11 @@ def summarize_transactions(
         func.coalesce(func.sum(Transaction.amount), 0),
     )
     stmt = _apply_filters(
-        stmt, user_id=user_id, category_id=category_id,
-        start_date=start_date, end_date=end_date,
+        stmt,
+        user_id=user_id,
+        category_id=category_id,
+        start_date=start_date,
+        end_date=end_date,
     )
     stmt = stmt.group_by(Transaction.transaction_type)
 
@@ -140,9 +148,7 @@ def get_transaction(transaction_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/{transaction_id}", response_model=TransactionOut)
-def update_transaction(
-    transaction_id: int, data: TransactionUpdate, db: Session = Depends(get_db)
-):
+def update_transaction(transaction_id: int, data: TransactionUpdate, db: Session = Depends(get_db)):
     transaction = get_or_404(db, Transaction, transaction_id)
     reject_nulls(data, "transaction_date", "amount", "transaction_type")
     if "category_id" in data.model_fields_set:

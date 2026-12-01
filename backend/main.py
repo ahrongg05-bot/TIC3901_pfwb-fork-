@@ -6,9 +6,11 @@ from backend.routers import api_router
 
 app = FastAPI(title="iSave Backend")
 
+
 @app.get("/")
 def root():
     return {"Hello": "World"}
+
 
 app.add_middleware(
     CORSMiddleware,

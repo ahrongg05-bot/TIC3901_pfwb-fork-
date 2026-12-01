@@ -20,6 +20,7 @@ class TransactionBase(BaseModel):
 
 class TransactionCreate(TransactionBase):
     """POST request body."""
+
     # TEMPORARY: auth is deferred, so the client sends user_id for now.
     # Once JWT is in, remove this and take the user from the token instead.
     user_id: int
@@ -29,6 +30,7 @@ class TransactionCreate(TransactionBase):
 
 class TransactionUpdate(BaseModel):
     """PATCH request body."""
+
     # Every field optional, for PATCH. Changing category_id should set
     # category_source to "user" server-side.
     category_id: int | None = None
@@ -40,6 +42,7 @@ class TransactionUpdate(BaseModel):
 
 class TransactionOut(TransactionBase):
     """GET response."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -51,6 +54,7 @@ class TransactionOut(TransactionBase):
 
 class TransactionSummary(BaseModel):
     """GET /transactions/summary response: totals over every row matching the filters."""
+
     income: Decimal
     expenses: Decimal
     net: Decimal

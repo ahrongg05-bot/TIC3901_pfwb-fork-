@@ -2,21 +2,20 @@ import sys
 from logging.config import fileConfig
 from pathlib import Path
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
 # make `backend.*` importable when alembic is run from the repo root
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from backend.core.database import Base
 from backend.core.config import settings
+from backend.core.database import Base
 
 # import every model module so its table registers on Base.metadata before
 # autogenerate compares it against the live DB — adjust this path to wherever
 # transaction.py / user.py / category.py actually live
-from backend.models import transaction, user, category  # noqa: F401
+from backend.models import category, transaction, user  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -79,9 +78,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()
