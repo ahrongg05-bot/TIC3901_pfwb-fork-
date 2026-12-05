@@ -1,0 +1,17 @@
+name: Sync dev from wongyuiyang/TIC3901_pfwb
+# Every 30 minutes, copy new commits on the original repo's dev branch into this fork.
+# Railway deploys this fork's dev branch, so each sync also redeploys the app.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync dev
+        run: gh repo sync ${{ github.repository }} --source wongyuiyang/TIC3901_pfwb --branch dev
+        env:
+          GH_TOKEN: ${{ github.token }}
