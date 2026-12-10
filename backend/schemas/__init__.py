@@ -7,6 +7,7 @@ from backend.schemas.recurring_transaction import (
     RecurringTransactionOut,
     RecurringTransactionUpdate,
 )
+from backend.schemas.reminder import ReminderOut, UnreadCount
 from backend.schemas.transaction import (
     TransactionCreate,
     TransactionOut,
@@ -25,6 +26,8 @@ __all__ = [
     "RecurringTransactionCreate",
     "RecurringTransactionOut",
     "RecurringTransactionUpdate",
+    "ReminderOut",
+    "UnreadCount",
     "TransactionCreate",
     "TransactionOut",
     "TransactionUpdate",

@@ -1,5 +1,6 @@
 # backend/schemas/user.py
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -22,6 +23,7 @@ class UserUpdate(BaseModel):
     username: str | None = Field(default=None, min_length=3, max_length=100)
     email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=8, max_length=128)
+    starting_balance: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
 
 
 class UserOut(UserBase):
@@ -32,3 +34,4 @@ class UserOut(UserBase):
 
     id: int
     created_at: datetime | None
+    starting_balance: Decimal

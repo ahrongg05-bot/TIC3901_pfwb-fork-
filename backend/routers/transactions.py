@@ -23,6 +23,7 @@ from backend.schemas.transaction import (
     TransactionSummary,
     TransactionUpdate,
 )
+from backend.services.reminders import check_budget
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -69,6 +70,7 @@ def create_transaction(data: TransactionCreate, db: Session = Depends(get_db)):
     db.add(transaction)
     db.commit()
     db.refresh(transaction)
+    check_budget(db, transaction)
     return transaction
 
 
@@ -163,6 +165,7 @@ def update_transaction(transaction_id: int, data: TransactionUpdate, db: Session
 
     db.commit()
     db.refresh(transaction)
+    check_budget(db, transaction)
     return transaction
 
 

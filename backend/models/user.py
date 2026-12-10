@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer, String
+from sqlalchemy import DECIMAL, Column, DateTime, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -13,7 +13,7 @@ class User(Base):
     email = Column(String(255), nullable=False, unique=True, index=True)
     password_hash = Column(String(255), nullable=False)
     created_at = Column(DateTime, server_default=func.now())
-
+    starting_balance = Column(DECIMAL(12, 2), nullable=False, server_default="0.00")
     # Deleting a user deletes all their data. The FKs also have ON DELETE CASCADE,
     # so passive_deletes lets MySQL do it instead of SQLAlchemy loading every row first.
     transactions = relationship(
@@ -36,6 +36,12 @@ class User(Base):
     )
     budgets = relationship(
         "Budget",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    reminders = relationship(
+        "Reminder",
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
