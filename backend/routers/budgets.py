@@ -59,10 +59,7 @@ def _commit_or_conflict(db: Session) -> None:
         db.commit()
     except IntegrityError as e:
         db.rollback()
-        raise HTTPException()(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Username or email already in use",
-        ) from e
+        raise _conflict() from e
 
 
 @router.post("/", response_model=BudgetOut, status_code=status.HTTP_201_CREATED)
@@ -128,7 +125,11 @@ def update_budget(budget_id: int, data: BudgetUpdate, db: Session = Depends(get_
 
     ensure_no_overlap(db, budget.user_id, category_id, start_date, end_date, exclude_id=budget.id)
 
-    apply_updates(budget, data)
+    changes = apply_updates(budget, data)
+    # A new amount, warning % or period means the old warning no longer applies.
+    if changes.keys() & {"amount", "warn_at_percent", "start_date", "end_date", "category_id"}:
+        budget.alert_sent = False
+
     _commit_or_conflict(db)
     db.refresh(budget)
     return budget

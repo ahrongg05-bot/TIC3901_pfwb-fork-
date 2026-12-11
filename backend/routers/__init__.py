@@ -10,6 +10,7 @@ from backend.routers import (
     categories,
     forecast,
     recurring_transactions,
+    reminders,
     transactions,
     users,
 )
@@ -22,3 +23,4 @@ api_router.include_router(recurring_transactions.router)
 api_router.include_router(budgets.router)
 api_router.include_router(analysis_results.router)
 api_router.include_router(forecast.router)
+api_router.include_router(reminders.router)

@@ -31,6 +31,7 @@ class RecurringTransaction(Base):
     next_date = Column(Date, nullable=True)
     active = Column(Boolean, default=True)
     created_at = Column(DateTime, server_default=func.now())
-
+    # Remind N days before next_date.
+    alert_days = Column(Integer, nullable=True, server_default="3")
     user = relationship("User", back_populates="recurring_transactions")
     category = relationship("Category", back_populates="recurring_transactions")

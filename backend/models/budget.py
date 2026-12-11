@@ -1,6 +1,7 @@
 # backend/models/budget.py
 from sqlalchemy import (
     DECIMAL,
+    Boolean,
     Column,
     Date,
     DateTime,
@@ -37,6 +38,7 @@ class Budget(Base):
     start_date = Column(Date, nullable=False)
     end_date = Column(Date, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
-
+    warn_at_percent = Column("Warn_at_percent", Integer, nullable=True)  # e.g. 80
+    alert_sent = Column(Boolean, nullable=False, server_default="0")
     user = relationship("User", back_populates="budgets")
     category = relationship("Category", back_populates="budgets")

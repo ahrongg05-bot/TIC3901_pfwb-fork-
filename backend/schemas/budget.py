@@ -10,6 +10,7 @@ class BudgetBase(BaseModel):
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     start_date: date
     end_date: date
+    warn_at_percent: int | None = Field(default=None, ge=1, le=100)  # None = no warning
 
     @model_validator(mode="after")
     def check_dates(self):
@@ -33,6 +34,7 @@ class BudgetUpdate(BaseModel):
     amount: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     start_date: date | None = None
     end_date: date | None = None
+    warn_at_percent: int | None = Field(default=None, ge=1, le=100)
 
 
 class BudgetOut(BudgetBase):
@@ -43,3 +45,4 @@ class BudgetOut(BudgetBase):
     id: int
     user_id: int
     created_at: datetime | None
+    alert_sent: bool

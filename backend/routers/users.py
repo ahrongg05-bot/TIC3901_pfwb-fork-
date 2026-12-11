@@ -58,7 +58,7 @@ def get_user(user_id: int, db: Session = Depends(get_db)):
 @router.patch("/{user_id}", response_model=UserOut)
 def update_user(user_id: int, data: UserUpdate, db: Session = Depends(get_db)):
     user = get_or_404(db, User, user_id)
-    reject_nulls(data, "username", "email", "password")
+    reject_nulls(data, "username", "email", "password", "starting_balance")
     changes = data.model_dump(exclude_unset=True)
     if "password" in changes:
         user.password_hash = hash_password(changes.pop("password"))
