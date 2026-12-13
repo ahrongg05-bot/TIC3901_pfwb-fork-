@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -17,7 +18,11 @@ from backend.core.database import Base
 
 class Reminder(Base):
     __tablename__ = "reminders"
-    __table_args__ = (CheckConstraint("type in ('bill_due','budget')", name="chk_reminders_type"),)
+    __table_args__ = (
+        CheckConstraint("type in ('bill_due','budget')", name="chk_reminders_type"),
+        # Safety net: one reminder per item + due date, even if two bill checks race.
+        UniqueConstraint("type", "ref_id", "due_date", name="uq_reminders_type_ref_due"),
+    )
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     type = Column(String(20), nullable=False)  # "bill_due" or "budget"

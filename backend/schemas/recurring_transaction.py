@@ -14,6 +14,7 @@ class RecurringTransactionBase(BaseModel):
     transaction_type: TransactionType
     frequency: Frequency
     next_date: date | None = None
+    anchor_day: int | None = Field(default=None, ge=1, le=31)
     active: bool = True
     alert_days: int | None = Field(default=3, ge=0, le=60)
 
@@ -33,6 +34,7 @@ class RecurringTransactionUpdate(BaseModel):
     transaction_type: TransactionType | None = None
     frequency: Frequency | None = None
     next_date: date | None = None
+    anchor_day: int | None = Field(default=None, ge=1, le=31)
     active: bool | None = None
     alert_days: int | None = Field(default=None, ge=0, le=60)
 

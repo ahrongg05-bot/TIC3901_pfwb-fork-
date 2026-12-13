@@ -1,4 +1,4 @@
-from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import DECIMAL, Column, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -15,8 +15,10 @@ class Transaction(Base):
     category_id = Column(
         Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    transaction_date = Column(DateTime, nullable=False)
-    description = Column(String(255), nullable=True)
+    # Matches the DB: a transaction is a day (DATE) and the description is TEXT.
+    # The API still limits description to 255 characters (schemas/transaction.py).
+    transaction_date = Column(Date, nullable=False)
+    description = Column(Text, nullable=True)
     amount = Column(DECIMAL(10, 2), nullable=False)
     transaction_type = Column(String(50), nullable=False)
 

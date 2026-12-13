@@ -61,9 +61,7 @@ def check_budget(db: Session, tx: Transaction) -> None:
     """After an expense is saved, warn once if its budget has passed warn_at_percent."""
     if tx.transaction_type != "expense" or tx.category_id is None:
         return
-    tx_day = (
-        tx.transaction_date.date() if hasattr(tx.transaction_date, "date") else tx.transaction_date
-    )
+    tx_day = tx.transaction_date
     budget = db.execute(
         select(Budget)
         .where(

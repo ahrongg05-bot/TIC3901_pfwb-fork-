@@ -9,13 +9,11 @@ from alembic import context
 # make `backend.*` importable when alembic is run from the repo root
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
+# import every model so its table registers on Base.metadata before
+# autogenerate compares it against the live DB
+from backend import models  # noqa: F401
 from backend.core.config import settings
 from backend.core.database import Base
-
-# import every model module so its table registers on Base.metadata before
-# autogenerate compares it against the live DB — adjust this path to wherever
-# transaction.py / user.py / category.py actually live
-from backend.models import category, transaction, user  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

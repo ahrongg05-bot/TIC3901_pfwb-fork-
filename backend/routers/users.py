@@ -33,6 +33,7 @@ def create_user(data: UserCreate, db: Session = Depends(get_db)):
         username=data.username,
         email=data.email,
         password_hash=hash_password(data.password),
+        starting_balance=data.starting_balance,
     )
     db.add(user)
     _commit_or_409(db)

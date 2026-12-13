@@ -48,10 +48,10 @@ CREATE TABLE transactions (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id)
-        REFERENCES users(id),
+        REFERENCES users(id) ON DELETE CASCADE,
 
     FOREIGN KEY (category_id)
-        REFERENCES categories(id)
+        REFERENCES categories(id) ON DELETE SET NULL
 );
 
 
@@ -70,10 +70,10 @@ CREATE TABLE budgets (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id)
-        REFERENCES users(id),
+        REFERENCES users(id) ON DELETE CASCADE,
 
     FOREIGN KEY (category_id)
-        REFERENCES categories(id)
+        REFERENCES categories(id) ON DELETE CASCADE
 );
 
 
@@ -99,10 +99,10 @@ CREATE TABLE recurring_transactions (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id)
-        REFERENCES users(id),
+        REFERENCES users(id) ON DELETE CASCADE,
 
     FOREIGN KEY (category_id)
-        REFERENCES categories(id)
+        REFERENCES categories(id) ON DELETE SET NULL
 );
 
 
@@ -120,8 +120,8 @@ CREATE TABLE analysis_results (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id)
-        REFERENCES users(id),
+        REFERENCES users(id) ON DELETE CASCADE,
 
     FOREIGN KEY (category_id)
-        REFERENCES categories(id)
+        REFERENCES categories(id) ON DELETE SET NULL
 );

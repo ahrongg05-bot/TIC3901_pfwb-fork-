@@ -18,6 +18,7 @@ from backend.schemas.recurring_transaction import (
     RecurringTransactionOut,
     RecurringTransactionUpdate,
 )
+from backend.services.recurring import default_anchor_day
 
 router = APIRouter(prefix="/recurring-transactions", tags=["recurring transactions"])
 
@@ -28,6 +29,8 @@ def create_recurring_transaction(data: RecurringTransactionCreate, db: Session =
     ensure_exists(db, Category, data.category_id, "category_id")
 
     recurring = RecurringTransaction(**data.model_dump())
+    if recurring.anchor_day is None:
+        recurring.anchor_day = default_anchor_day(recurring.frequency, recurring.next_date)
     db.add(recurring)
     db.commit()
     db.refresh(recurring)
@@ -67,6 +70,9 @@ def update_recurring_transaction(
         ensure_exists(db, Category, data.category_id, "category_id")
 
     apply_updates(recurring, data)
+    # A new due date moves the anchor too, unless the client set anchor_day itself.
+    if "next_date" in data.model_fields_set and "anchor_day" not in data.model_fields_set:
+        recurring.anchor_day = default_anchor_day(recurring.frequency, recurring.next_date)
     db.commit()
     db.refresh(recurring)
     return recurring
