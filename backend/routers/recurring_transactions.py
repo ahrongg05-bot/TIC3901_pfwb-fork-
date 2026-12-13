@@ -18,7 +18,7 @@ from backend.schemas.recurring_transaction import (
     RecurringTransactionOut,
     RecurringTransactionUpdate,
 )
-from backend.services.recurring import default_anchor_day
+from backend.services.reminders import default_anchor_day
 
 router = APIRouter(prefix="/recurring-transactions", tags=["recurring transactions"])
 

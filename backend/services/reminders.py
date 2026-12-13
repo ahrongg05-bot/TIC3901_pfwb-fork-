@@ -15,23 +15,35 @@ from backend.models.reminder import Reminder
 from backend.models.transaction import Transaction
 
 
-def _add_months(d: date, months: int) -> date:
-    """Same day N months later, clamped to the month's last day (31 Jan + 1 -> 28/29 Feb)."""
+def _add_months(d: date, months: int, anchor_day: int | None = None) -> date:
+    """Same day N months later, clamped to the month's last day (31 Jan + 1 -> 28/29 Feb).
+    With anchor_day, aim for that day instead of d.day, so a bill anchored on the
+    31st goes 31 Jan -> 28 Feb -> 31 Mar rather than drifting to the 28th."""
     total = d.month - 1 + months
     year, month = d.year + total // 12, total % 12 + 1
-    return d.replace(year=year, month=month, day=min(d.day, monthrange(year, month)[1]))
+    day = min(anchor_day or d.day, monthrange(year, month)[1])
+    return d.replace(year=year, month=month, day=day)
 
 
-def next_occurrence(d: date, frequency: str) -> date | None:
-    """The due date after d for this frequency, or None if the frequency is unknown."""
+def next_occurrence(d: date, frequency: str, anchor_day: int | None = None) -> date | None:
+    """The due date after d for this frequency, or None if the frequency is unknown.
+    anchor_day only matters for monthly / yearly."""
     if frequency == "daily":
         return d + timedelta(days=1)
     if frequency == "weekly":
         return d + timedelta(weeks=1)
     if frequency == "monthly":
-        return _add_months(d, 1)
+        return _add_months(d, 1, anchor_day)
     if frequency == "yearly":
-        return _add_months(d, 12)
+        return _add_months(d, 12, anchor_day)
+    return None
+
+
+def default_anchor_day(frequency: str, next_date: date | None) -> int | None:
+    """anchor_day to store when the client doesn't send one: the day of next_date,
+    for monthly / yearly items only."""
+    if frequency in ("monthly", "yearly") and next_date is not None:
+        return next_date.day
     return None
 
 
@@ -53,7 +65,7 @@ def advance_past_due(db: Session, today: date | None = None) -> int:
     for r in items:
         new_date = r.next_date
         while new_date is not None and new_date < today:
-            new_date = next_occurrence(new_date, r.frequency)
+            new_date = next_occurrence(new_date, r.frequency, r.anchor_day)
         if new_date is None:
             continue  # unknown frequency: leave it for a human to fix
         r.next_date = new_date

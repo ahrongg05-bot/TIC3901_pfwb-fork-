@@ -30,7 +30,7 @@ class RecurringTransaction(Base):
     frequency = Column(String(50), nullable=False)  # e.g. "daily", "weekly", "monthly"
     next_date = Column(Date, nullable=True)
     # Day of month the bill is really due (1-31). Keeps a 31st bill on the 31st
-    # after a short month. Only used for monthly / yearly; see services/recurring.py.
+    # after a short month. Only used for monthly / yearly; see services/reminders.py.
     anchor_day = Column(Integer, nullable=True)
     active = Column(Boolean, default=True)
     created_at = Column(DateTime, server_default=func.now())
