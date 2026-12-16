@@ -15,6 +15,7 @@ class UserCreate(UserBase):
 
     # Plain password in the request; the backend hashes it into password_hash.
     password: str = Field(min_length=8, max_length=128)
+    starting_balance: Decimal = Field(default=Decimal("0.00"), max_digits=12, decimal_places=2)
 
 
 class UserUpdate(BaseModel):

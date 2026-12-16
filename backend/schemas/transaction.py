@@ -1,5 +1,5 @@
 # backend/schemas/transaction.py
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,7 +12,7 @@ Amount = Field(gt=0, max_digits=10, decimal_places=2)
 
 class TransactionBase(BaseModel):
     category_id: int | None = None
-    transaction_date: datetime
+    transaction_date: date
     description: str | None = Field(default=None, max_length=255)
     amount: Decimal = Amount
     transaction_type: TransactionType
@@ -34,7 +34,7 @@ class TransactionUpdate(BaseModel):
     # Every field optional, for PATCH. Changing category_id should set
     # category_source to "user" server-side.
     category_id: int | None = None
-    transaction_date: datetime | None = None
+    transaction_date: date | None = None
     description: str | None = Field(default=None, max_length=255)
     amount: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     transaction_type: TransactionType | None = None

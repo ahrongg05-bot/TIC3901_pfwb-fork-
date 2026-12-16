@@ -10,12 +10,17 @@ import pytest
 from sqlalchemy import select
 
 from backend.models import RecurringTransaction, Reminder
-from backend.services.reminders import advance_past_due, check_bills, next_occurrence
+from backend.services.reminders import (
+    advance_past_due,
+    check_bills,
+    default_anchor_day,
+    next_occurrence,
+)
 
 TODAY = date(2026, 12, 12)
 
 
-def make_bill(db, user, next_date, frequency="monthly", active=True, alert_days=3):
+def make_bill(db, user, next_date, frequency="monthly", active=True, alert_days=3, anchor_day=None):
     bill = RecurringTransaction(
         user_id=user.id,
         description="Test bill",
@@ -25,6 +30,7 @@ def make_bill(db, user, next_date, frequency="monthly", active=True, alert_days=
         next_date=next_date,
         active=active,
         alert_days=alert_days,
+        anchor_day=anchor_day,
     )
     db.add(bill)
     db.commit()
@@ -54,6 +60,28 @@ def reminders_for(db, bill):
 )
 def test_next_occurrence(start, frequency, expected):
     assert next_occurrence(start, frequency) == expected
+
+
+@pytest.mark.parametrize(
+    "start, frequency, anchor, expected",
+    [
+        (date(2027, 2, 28), "monthly", 31, date(2027, 3, 31)),  # back to the 31st
+        (date(2027, 1, 31), "monthly", 31, date(2027, 2, 28)),  # still clamped
+        (date(2027, 4, 30), "monthly", 31, date(2027, 5, 31)),
+        (date(2029, 2, 28), "yearly", 29, date(2030, 2, 28)),  # no leap day
+        (date(2027, 2, 28), "yearly", 29, date(2028, 2, 29)),  # leap year
+        (date(2026, 12, 12), "weekly", 31, date(2026, 12, 19)),  # ignored for weekly
+    ],
+)
+def test_next_occurrence_with_anchor_day(start, frequency, anchor, expected):
+    assert next_occurrence(start, frequency, anchor) == expected
+
+
+def test_default_anchor_day():
+    assert default_anchor_day("monthly", date(2027, 1, 31)) == 31
+    assert default_anchor_day("yearly", date(2027, 2, 28)) == 28
+    assert default_anchor_day("weekly", date(2027, 1, 31)) is None
+    assert default_anchor_day("monthly", None) is None
 
 
 def test_next_occurrence_unknown_frequency_returns_none():
@@ -99,11 +127,18 @@ def test_unknown_frequency_is_left_alone(db, user):
     assert bill.next_date == date(2026, 12, 1)
 
 
-def test_month_end_drift(db, user):
-    # Known limitation: without an anchor day, 31 Oct -> 30 Nov -> 30 Dec.
+def test_month_end_drift_without_anchor_day(db, user):
+    # Rows with no anchor_day still drift: 31 Oct -> 30 Nov -> 30 Dec.
     bill = make_bill(db, user, date(2026, 10, 31))
     advance_past_due(db, TODAY)
     assert bill.next_date == date(2026, 12, 30)
+
+
+def test_anchor_day_stops_month_end_drift(db, user):
+    # With anchor_day=31: 31 Oct -> 30 Nov -> 31 Dec.
+    bill = make_bill(db, user, date(2026, 10, 31), anchor_day=31)
+    advance_past_due(db, TODAY)
+    assert bill.next_date == date(2026, 12, 31)
 
 
 # ---------- check_bills: rolling forward + reminders together ----------
