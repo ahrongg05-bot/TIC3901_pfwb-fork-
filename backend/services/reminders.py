@@ -57,6 +57,16 @@ def normalise_anchor(r: RecurringTransaction, client_sent_anchor: bool) -> None:
         r.anchor_day = default_anchor_day(r.frequency, r.next_date)
 
 
+def anchor_matches_next_date(r: RecurringTransaction) -> bool:
+    """True if next_date falls on anchor_day, or on the month's last day when the
+    anchor is past the end of that month (anchor 31 on 28 Feb is fine).
+    Also True when there's nothing to compare (no anchor or no next_date)."""
+    if r.anchor_day is None or r.next_date is None:
+        return True
+    last_day = monthrange(r.next_date.year, r.next_date.month)[1]
+    return r.next_date.day == min(r.anchor_day, last_day)
+
+
 def advance_past_due(db: Session, today: date | None = None) -> int:
     """Move every active recurring item whose next_date has passed on to its next
     due date that is today or later. Loops, so several missed periods (e.g. the

@@ -10,7 +10,7 @@ from datetime import date
 import pytest
 
 from backend.models import RecurringTransaction
-from backend.services.reminders import normalise_anchor
+from backend.services.reminders import anchor_matches_next_date, normalise_anchor
 
 
 def bill(frequency, next_date=None, anchor_day=None):
@@ -62,3 +62,25 @@ def test_monthly_without_next_date_has_no_anchor():
     r = bill("monthly", next_date=None)
     normalise_anchor(r, client_sent_anchor=False)
     assert r.anchor_day is None
+
+
+# ---------- anchor_matches_next_date ----------
+
+
+@pytest.mark.parametrize(
+    "next_date, anchor, expected",
+    [
+        (date(2027, 1, 5), 5, True),
+        (date(2027, 1, 5), 25, False),
+        (date(2027, 2, 28), 31, True),  # anchor past month end -> last day
+        (date(2027, 2, 28), 30, True),
+        (date(2027, 2, 27), 31, False),  # not the last day of February
+        (date(2028, 2, 28), 31, False),  # leap year: last day is the 29th
+        (date(2028, 2, 29), 31, True),
+        (date(2027, 1, 30), 31, False),  # January has a 31st
+        (date(2027, 1, 5), None, True),  # nothing to compare
+        (None, 25, True),
+    ],
+)
+def test_anchor_matches_next_date(next_date, anchor, expected):
+    assert anchor_matches_next_date(bill("monthly", next_date, anchor)) is expected
