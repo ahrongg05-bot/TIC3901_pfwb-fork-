@@ -1,6 +1,7 @@
 # backend/services/reminders.py
 # Writes rows into `reminders`. Two triggers:
-# 1. check_bills(db) - run every 6 hours (Step 5)
+# 1. check_bills(db) - run every 6 hours (Step 5); also adds overdue recurring
+#    items to `transactions`
 # 2. check_budget(db, tx) - run right after a transaction is created or edited
 from calendar import monthrange
 from datetime import date, timedelta
@@ -67,38 +68,62 @@ def anchor_matches_next_date(r: RecurringTransaction) -> bool:
     return r.next_date.day == min(r.anchor_day, last_day)
 
 
-def advance_past_due(db: Session, today: date | None = None) -> int:
-    """Move every active recurring item whose next_date has passed on to its next
-    due date that is today or later. Loops, so several missed periods (e.g. the
-    server was off for two months) are all skipped in one run.
-    Items with an unknown frequency are left alone.
-    Returns how many items were moved. Does not commit."""
+def advance_past_due(db: Session, today: date | None = None) -> list[Transaction]:
+    """For every active recurring item whose next_date has passed, add a transaction
+    for each missed due date, then move next_date on to today or later.
+
+    - Items due today are left alone, so their reminder still shows; they are
+      added the next day, dated on their due date.
+    - Several missed periods (e.g. the server was off for two months) each get
+      their own transaction.
+    - Items with an unknown frequency are left alone.
+    - Rows are locked while being processed (MySQL SELECT ... FOR UPDATE SKIP
+      LOCKED), so two backend copies sharing one database can't add the same
+      bill twice. SQLite ignores the lock.
+
+    Returns the new transactions. Does not commit."""
     today = today or date.today()
-    moved = 0
+    posted = []
     items = db.execute(
-        select(RecurringTransaction).where(
+        select(RecurringTransaction)
+        .where(
             RecurringTransaction.active.is_(True),
             RecurringTransaction.next_date.is_not(None),
             RecurringTransaction.next_date < today,
         )
+        .with_for_update(skip_locked=True)
     ).scalars()
     for r in items:
-        new_date = r.next_date
-        while new_date is not None and new_date < today:
-            new_date = next_occurrence(new_date, r.frequency, r.anchor_day)
-        if new_date is None:
+        if next_occurrence(r.next_date, r.frequency) is None:
             continue  # unknown frequency: leave it for a human to fix
-        r.next_date = new_date
-        moved += 1
-    return moved
+        due = r.next_date
+        while due < today:
+            tx = Transaction(
+                user_id=r.user_id,
+                category_id=r.category_id,
+                transaction_date=due,
+                description=r.description,
+                amount=r.amount,
+                transaction_type=r.transaction_type,
+                # Same rule as POST /transactions/: the user picked this category
+                # when they set up the bill.
+                category_source="user" if r.category_id is not None else None,
+            )
+            db.add(tx)
+            posted.append(tx)
+            due = next_occurrence(due, r.frequency, r.anchor_day)
+        r.next_date = due
+    return posted
 
 
 def check_bills(db: Session, today: date | None = None) -> int:
-    """Roll overdue items forward, then add a 'bill_due' reminder for each active
-    recurring item whose next_date is within alert_days. Never adds two for the
-    same item + due date. Returns how many reminders were added."""
+    """Add transactions for overdue items and roll them forward, then add a
+    'bill_due' reminder for each active recurring item whose next_date is within
+    alert_days. Never adds two reminders for the same item + due date. Added
+    expenses are checked against their budget afterwards.
+    Returns how many reminders were added."""
     today = today or date.today()
-    advance_past_due(db, today)
+    posted = advance_past_due(db, today)
     db.flush()  # so the query below sees the new next_date values
     added = 0
     items = db.execute(
@@ -135,6 +160,9 @@ def check_bills(db: Session, today: date | None = None) -> int:
         )
         added += 1
     db.commit()
+    # check_budget commits on its own, so run it only after the main commit.
+    for tx in posted:
+        check_budget(db, tx)
     return added
 
 
