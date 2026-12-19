@@ -1,5 +1,5 @@
 # backend/routers/recurring_transactions.py
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -18,9 +18,25 @@ from backend.schemas.recurring_transaction import (
     RecurringTransactionOut,
     RecurringTransactionUpdate,
 )
-from backend.services.reminders import default_anchor_day
+from backend.services.reminders import anchor_matches_next_date, normalise_anchor
 
 router = APIRouter(prefix="/recurring-transactions", tags=["recurring transactions"])
+
+
+def reject_mismatched_anchor(db: Session, recurring: RecurringTransaction) -> None:
+    """A client-sent anchor_day must agree with next_date. Otherwise the next payment
+    follows next_date and every later one follows anchor_day, e.g. 5 Jan then 25 Feb.
+    To move a bill to another day, send both next_date and anchor_day.
+    Rolls back the unsaved changes before refusing, so nothing half-applied lingers."""
+    if not anchor_matches_next_date(recurring):
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                f"anchor_day {recurring.anchor_day} doesn't match next_date "
+                f"{recurring.next_date}. Send a next_date on that day of the month."
+            ),
+        )
 
 
 @router.post("/", response_model=RecurringTransactionOut, status_code=status.HTTP_201_CREATED)
@@ -29,8 +45,8 @@ def create_recurring_transaction(data: RecurringTransactionCreate, db: Session =
     ensure_exists(db, Category, data.category_id, "category_id")
 
     recurring = RecurringTransaction(**data.model_dump())
-    if recurring.anchor_day is None:
-        recurring.anchor_day = default_anchor_day(recurring.frequency, recurring.next_date)
+    normalise_anchor(recurring, "anchor_day" in data.model_fields_set)
+    reject_mismatched_anchor(db, recurring)
     db.add(recurring)
     db.commit()
     db.refresh(recurring)
@@ -69,10 +85,17 @@ def update_recurring_transaction(
     if "category_id" in data.model_fields_set:
         ensure_exists(db, Category, data.category_id, "category_id")
 
+    before = (recurring.frequency, recurring.next_date)
     apply_updates(recurring, data)
-    # A new due date moves the anchor too, unless the client set anchor_day itself.
-    if "next_date" in data.model_fields_set and "anchor_day" not in data.model_fields_set:
-        recurring.anchor_day = default_anchor_day(recurring.frequency, recurring.next_date)
+    # Work out the anchor again only if the client set it, or frequency / next_date
+    # really changed. An edit form that resends unchanged values must not reset an
+    # anchor on the 31st to the 28th while the bill sits on 28 Feb.
+    sent_anchor = "anchor_day" in data.model_fields_set
+    if sent_anchor or (recurring.frequency, recurring.next_date) != before:
+        normalise_anchor(recurring, sent_anchor)
+        # Only checked when something anchor-related changed, so an old mismatched
+        # row doesn't block unrelated edits like the description.
+        reject_mismatched_anchor(db, recurring)
     db.commit()
     db.refresh(recurring)
     return recurring
